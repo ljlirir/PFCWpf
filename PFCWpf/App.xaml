@@ -39,16 +39,24 @@
                 </GeometryDrawing>
             </DrawingImage.Drawing>
         </DrawingImage>
-        <Style x:Key="SchemeSelectorComboBoxStyle" TargetType="ComboBox">
-            <Setter Property="MinWidth" Value="105" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="#253449" />
-            <Setter Property="FontSize" Value="16" />
-            <Setter Property="Padding" Value="4,0" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Hand" />
+        <Style x:Key="SchemeNameStyle" TargetType="Label">
+            <Setter Property="Content" Value="未命名方案" />
+            <Setter Property="ToolTip" Value="当前方案尚未保存" />
+            <Setter Property="MaxWidth" Value="300" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="#234976" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Label">
+                        <Border Background="#E8F1FF" BorderBrush="#CBDEF9" BorderThickness="1" CornerRadius="6" Padding="11,0">
+                            <TextBlock Text="{TemplateBinding Content}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style x:Key="ParameterUnitComboBoxStyle" TargetType="ComboBox">
             <Setter Property="Height" Value="34" />
@@ -60,6 +68,9 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style x:Key="FolderIconButtonStyle" TargetType="Button">
+            <Setter Property="Command" Value="ApplicationCommands.Open" />
+            <Setter Property="ToolTip" Value="打开方案文件 (Ctrl+O)" />
+            <Setter Property="AutomationProperties.Name" Value="打开方案文件" />
             <Setter Property="Width" Value="28" />
             <Setter Property="Height" Value="34" />
             <Setter Property="Margin" Value="0,0,9,0" />
@@ -71,7 +82,10 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="FolderButtonBorder" Background="{TemplateBinding Background}" CornerRadius="4">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Path Width="20" Height="17" Stretch="Uniform" Stroke="#253D5D" StrokeThickness="1.5"
+                                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Data="M2,17 V4 Q2,3 3,3 H9 L11,5 H18 Q19,5 19,6 V8 M2,17 L5,9 H22 L19,17 Z" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">

@@ -31,12 +31,8 @@
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
             <TextBlock Text="损耗分析" FontSize="27" FontWeight="Bold"/>
             <Border Width="1" Height="28" Background="#9AA9BC" Margin="24,0,22,0"/>
-            <Button Style="{StaticResource FolderIconButtonStyle}" Click="OpenSchemeFolderButton_Click" ToolTip="打开方案文件夹">
-                <TextBlock Text="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="#26374C"/>
-            </Button>
-            <ComboBox x:Name="Scheme" Style="{StaticResource SchemeSelectorComboBoxStyle}" SelectedIndex="0">
-                <ComboBoxItem Content="方案 A"/><ComboBoxItem Content="方案 B"/><ComboBoxItem Content="方案 C"/>
-            </ComboBox>
+            <Button Style="{StaticResource FolderIconButtonStyle}" />
+            <Label x:Name="Scheme" Style="{StaticResource SchemeNameStyle}" />
         </StackPanel>
         <local:ConditionsBar Grid.Row="1" x:Name="ConditionsBar"/>
         <Border Grid.Row="2" Style="{StaticResource Panel}" Margin="0,12" Padding="0,10">

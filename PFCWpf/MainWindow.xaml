@@ -5,6 +5,10 @@
         Height="800" Width="1280" MinHeight="700" MinWidth="1050"
         WindowStartupLocation="CenterScreen"
         Background="#F1F5FA" FontFamily="Microsoft YaHei UI" Foreground="#182334">
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Open" Executed="OpenScheme_Executed" />
+        <CommandBinding Command="ApplicationCommands.Save" Executed="SaveScheme_Executed" />
+    </Window.CommandBindings>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="194" />

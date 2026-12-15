@@ -1,7 +1,4 @@
 using System.Globalization;
-using System.IO;
-using System.Text;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -10,19 +7,14 @@ namespace PFCWpf;
 
 public partial class DashboardView : UserControl
 {
-    private sealed record Inputs(string Power = "", string Input = "", string Grid = "", string Output = "",
+    internal sealed record Inputs(string Power = "", string Input = "", string Grid = "", string Output = "",
         string Switching = "", string Efficiency = "", string Factor = "", int Mode = 0, int PowerUnit = 0,
         int InputUnit = 0, int GridUnit = 0, int OutputUnit = 0, int SwitchingUnit = 0, int EfficiencyUnit = 0);
-    private readonly Inputs[] drafts = [new(), new(), new()];
-    private int slot;
     private bool updating;
     internal PfcConditions Conditions { get; private set; } = PfcConditions.Empty;
     internal event Action<PfcConditions>? ConditionsChanged;
     private static readonly Brush Ready = new SolidColorBrush(Color.FromRgb(10, 161, 91));
     private static readonly Brush Pending = new SolidColorBrush(Color.FromRgb(113, 129, 153));
-    internal static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PFC Design");
-    private string FileName => Path.Combine(Folder, $"Dashboard-{(char)('A' + slot)}.json");
-
     public DashboardView()
     {
         InitializeComponent();
@@ -32,23 +24,15 @@ public partial class DashboardView : UserControl
         foreach (var choice in new[] { OperatingModeComboBox, OutputPowerUnitComboBox, InputVoltageUnitComboBox,
                      GridFrequencyUnitComboBox, OutputVoltageUnitComboBox, SwitchingFrequencyUnitComboBox, EfficiencyUnitComboBox })
             choice.SelectionChanged += (_, _) => Recalculate();
-        Scheme.SelectionChanged += (_, _) =>
-        {
-            if (Scheme.SelectedIndex < 0) return;
-            drafts[slot] = Capture();
-            slot = Scheme.SelectedIndex;
-            Apply(drafts[slot]);
-        };
-        Restore.Visibility = File.Exists(FileName) ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private Inputs Capture() => new(OutputPowerTextBox.Text, InputVoltageTextBox.Text, GridFrequencyTextBox.Text,
+    internal Inputs Capture() => new(OutputPowerTextBox.Text, InputVoltageTextBox.Text, GridFrequencyTextBox.Text,
         OutputVoltageTextBox.Text, SwitchingFrequencyTextBox.Text, EfficiencyTextBox.Text, PowerFactorTextBox.Text,
         OperatingModeComboBox.SelectedIndex, OutputPowerUnitComboBox.SelectedIndex, InputVoltageUnitComboBox.SelectedIndex,
         GridFrequencyUnitComboBox.SelectedIndex, OutputVoltageUnitComboBox.SelectedIndex, SwitchingFrequencyUnitComboBox.SelectedIndex,
         EfficiencyUnitComboBox.SelectedIndex);
 
-    private void Apply(Inputs d)
+    internal void Apply(Inputs d)
     {
         updating = true;
         OperatingModeComboBox.SelectedIndex = d.Mode;
@@ -59,7 +43,6 @@ public partial class DashboardView : UserControl
             SwitchingFrequencyTextBox.Text, EfficiencyTextBox.Text, PowerFactorTextBox.Text) =
             (d.Power, d.Input, d.Grid, d.Output, d.Switching, d.Efficiency, d.Factor);
         updating = false;
-        Restore.Visibility = File.Exists(FileName) ? Visibility.Visible : Visibility.Collapsed;
         Recalculate();
     }
 
@@ -132,36 +115,6 @@ public partial class DashboardView : UserControl
 
     private void CalculateButton_Click(object sender, RoutedEventArgs e) => Recalculate(true);
     private void ResetParametersButton_Click(object sender, RoutedEventArgs e) => Apply(new());
-    private void OpenSchemeFolderButton_Click(object sender, RoutedEventArgs e) => SchemeFolderService.OpenSchemeFolder();
-    private void Restore_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var data = JsonSerializer.Deserialize<Inputs>(File.ReadAllText(FileName)) ?? throw new JsonException("方案为空。");
-            CheckedOverview(data);
-            var current = Capture();
-            if (current != new Inputs() && current != data && MessageBox.Show("载入将替换本方案的总览参数，并更新三个设计页面的工况。是否继续？",
-                "载入设计总览", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-            Apply(data);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
-        { MessageBox.Show(ex.Message, "无法载入设计总览"); }
-    }
 
     internal PfcConditions ReportConditions() => CheckedOverview(Capture());
-
-    private void Save_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var data = Capture();
-            CheckedOverview(data);
-            Directory.CreateDirectory(Folder);
-            File.WriteAllText(FileName, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }), Encoding.UTF8);
-            Restore.Visibility = Visibility.Visible;
-            MessageBox.Show($"已保存总览参数至 {FileName}", "保存方案");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        { MessageBox.Show(ex.Message, "设计总览", MessageBoxButton.OK, MessageBoxImage.Warning); }
-    }
 }

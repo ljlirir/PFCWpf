@@ -1,81 +1,20 @@
-﻿using System.IO;
-using System.Text;
-using System.Text.Json;
-using System.Windows;
-
-namespace PFCWpf;
+﻿namespace PFCWpf;
 
 public partial class DeviceView
 {
-    private static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PFC Design");
-    private char Letter => (char)('A' + slot);
-    private string FileName => Path.Combine(Folder, $"Device-{Letter}.json");
-
-    private static void Validate(Plan? plan, decimal output = 0)
+    internal static void Validate(Plan plan)
     {
-        if (plan?.High == null || plan.Line == null) throw new ArgumentException("方案缺少桥臂信息。");
         foreach (bool high in new[] { true, false })
         {
             var a = high ? plan.High : plan.Line;
             var families = high ? PowerDevice.HighTypes : PowerDevice.LineTypes;
             string armName = high ? "高频桥臂" : "工频桥臂";
             if (!families.Contains(a.Family) || !DeviceArm.Packages(a.Family).Contains(a.Package) ||
-                a.VoltageUnit is < 0 or > 1 || a.CurrentUnit is < 0 or > 1 ||
-                new[] { a.Voltage, a.Current, a.Limit, a.Characteristic }.Any(t => t == null || t.Length > 32))
+                a.VoltageUnit is < 0 or > 1 || a.CurrentUnit is < 0 or > 1)
                 throw new ArgumentException($"{armName}的类型、封装、单位或数值无效。");
-            if (a.Applied != null && (PowerDevice.Find(a.Applied) is not PowerDevice d || !families.Contains(d.Family) ||
-                d.Volts < output))
+            if (a.Applied != null && (PowerDevice.Find(a.Applied) is not PowerDevice d || !families.Contains(d.Family)))
                 throw new ArgumentException($"请检查{armName}已应用的型号及耐压。");
-            try { a.Matches(high, output); }
-            catch (ArgumentException ex) { throw new ArgumentException($"{armName}的{ex.Message}"); }
         }
-    }
-
-    private void OpenSchemeFolderButton_Click(object sender, RoutedEventArgs e)
-    {
-        try { SchemeFolderService.OpenSchemeFolder(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-        { MessageBox.Show(ex.Message, "无法打开方案文件夹"); }
-    }
-
-    private static Plan ReadPlan(string path)
-    {
-        var plan = JsonSerializer.Deserialize<Plan>(File.ReadAllText(path));
-        Validate(plan);
-        return plan!;
-    }
-
-    private void Restore_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var saved = ReadPlan(FileName);
-            if (Design != saved && (Design.High with { Preview = null } != Blank.High || Design.Line with { Preview = null } != Blank.Line)
-                && MessageBox.Show("载入将替换两个桥臂的设计参数，工况仍由设计总览提供。是否继续？", "载入方案", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-            Design = saved;
-            ShowPlan();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
-        { MessageBox.Show($"未能载入方案，已保留当前输入。\n{ex.Message}", "器件选型"); }
-    }
-
-    private void SavePlan(string path)
-    {
-        Validate(Design, OutputVoltage);
-        File.WriteAllText(path, JsonSerializer.Serialize(new { Design.High, Design.Line, Design.IsHigh, Supply = supply }, new JsonSerializerOptions { WriteIndented = true }), Encoding.UTF8);
-    }
-
-    private void Save_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Directory.CreateDirectory(Folder);
-            SavePlan(FileName);
-            Restore.Visibility = Visibility.Visible;
-            MessageBox.Show($"已保存至 {FileName}", "保存方案");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        { MessageBox.Show(ex.Message, "无法保存方案"); }
     }
 
     internal ArmReport ReportArm(bool high)

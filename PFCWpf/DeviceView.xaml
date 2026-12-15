@@ -187,17 +187,8 @@
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="器件选型" FontSize="27" FontWeight="Bold" Foreground="#121C2B" />
                 <Border Width="1" Height="28" Background="#9AA9BC" Margin="24,0,22,0" />
-                <Button ToolTip="打开方案文件夹" Style="{StaticResource FolderIconButtonStyle}" Click="OpenSchemeFolderButton_Click">
-                    <TextBlock Text="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="#26374C" />
-                </Button>
-                <ComboBox x:Name="Scheme" Style="{StaticResource SchemeSelectorComboBoxStyle}" SelectedIndex="0">
-                    <ComboBoxItem Content="方案 A" />
-                    <ComboBoxItem Content="方案 B" />
-                    <ComboBoxItem Content="方案 C" />
-                </ComboBox>
-                <Button x:Name="Restore" Content="载入已保存方案" Visibility="Collapsed" Click="Restore_Click"
-                        Margin="6,0,0,0" Padding="8,4" Background="Transparent" BorderThickness="0"
-                        Foreground="{StaticResource AccentBrush}" Cursor="Hand" ToolTip="载入已保存的方案"/>
+                <Button Style="{StaticResource FolderIconButtonStyle}" />
+                <Label x:Name="Scheme" Style="{StaticResource SchemeNameStyle}" />
             </StackPanel>
         </Grid>
 

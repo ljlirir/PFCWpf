@@ -7,8 +7,6 @@ public partial class LossView : UserControl
 {
     public LossView() => InitializeComponent();
 
-    private void OpenSchemeFolderButton_Click(object sender, RoutedEventArgs e) => SchemeFolderService.OpenSchemeFolder();
-
     internal void Display(PfcConditions c, PowerLosses result)
     {
         ConditionsBar.Display(c);

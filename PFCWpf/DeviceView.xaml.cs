@@ -10,12 +10,10 @@ namespace PFCWpf;
 public partial class DeviceView : UserControl
 {
     private PfcConditions supply = PfcConditions.Empty;
-    private sealed record Plan(DeviceArm High, DeviceArm Line, bool IsHigh = true);
-    private static readonly Plan Blank = new(new(PowerDevice.Sic), new(PowerDevice.Si));
-    private readonly Plan[] drafts = [Blank, Blank, Blank];
-    private int slot;
+    internal sealed record Plan(DeviceArm High, DeviceArm Line, bool IsHigh = true);
+    internal static readonly Plan Blank = new(new(PowerDevice.Sic), new(PowerDevice.Si));
+    internal Plan Design { get; private set; } = Blank;
     private bool updating;
-    private Plan Design { get => drafts[slot]; set => drafts[slot] = value; }
     internal PowerDevice? AppliedHigh => PowerDevice.Find(Design.High.Applied);
     internal PowerDevice? AppliedLine => PowerDevice.Find(Design.Line.Applied);
     private bool High => Design.IsHigh;
@@ -32,13 +30,6 @@ public partial class DeviceView : UserControl
         InitializeComponent();
         HighFrequencyArmButton.Checked += (_, _) => SwitchArm(true);
         LowFrequencyArmButton.Checked += (_, _) => SwitchArm(false);
-        Scheme.SelectionChanged += (_, _) =>
-        {
-            if (Scheme.SelectedIndex < 0) return;
-            slot = Scheme.SelectedIndex;
-            supply = PfcConditions.Empty;
-            ShowPlan();
-        };
         DeviceTypeComboBox.SelectionChanged += (_, _) =>
         {
             if (updating || DeviceTypeComboBox.SelectedItem is not string family) return;
@@ -51,7 +42,7 @@ public partial class DeviceView : UserControl
             field.TextChanged += (_, _) => Refresh();
         BindUnit(Voltage, VoltageUnit, 1000m);
         BindUnit(Current, CurrentUnit, 0.001m);
-        ShowPlan();
+        ShowArm();
     }
 
     private void BindUnit(TextBox field, ComboBox unit, decimal scale)
@@ -85,9 +76,10 @@ public partial class DeviceView : UserControl
 
     private decimal OutputVoltage => (decimal)(supply.Output ?? 0);
 
-    private void ShowPlan()
+    internal void Apply(Plan plan, PfcConditions conditions)
     {
-        Restore.Visibility = System.IO.File.Exists(FileName) ? Visibility.Visible : Visibility.Collapsed;
+        supply = conditions;
+        Design = plan;
         ShowArm();
     }
 

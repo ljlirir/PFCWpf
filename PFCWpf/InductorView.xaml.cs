@@ -1,6 +1,4 @@
 ﻿using System.Globalization;
-using System.IO;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -17,14 +15,12 @@ public partial class InductorView : UserControl
         new("0077439A7", 47.63, 23.32, 18.92, 199, 135, 21.3),
         new("0077537A7", 54.90, 28.10, 15.30, 174, 104, 22.0)
     ];
-    private record Design(PfcConditions? Supply, int Method, bool Auto, string Limit, int CurrentUnit,
+    internal sealed record Design(int Method, bool Auto, string Limit, int CurrentUnit,
         string L, int LUnit, string Rms, int Core, string Count, string Al, string Retention,
         string Bmax, string Bare, string Coated, string Strands, string Jmax, string FillMax);
-    private static readonly Design Default = new(null, 0, false, "", 0, "", 0, "", 1,
+    internal static readonly Design Default = new(0, false, "", 0, "", 0, "", 1,
         "", "", "", "", "", "", "", "", "");
-    private readonly Design?[] drafts = new Design?[3];
     private readonly (string Name, TextBox[] Fields)[] sections;
-    private int slot;
     private PfcConditions supply = PfcConditions.Empty;
     private bool updating;
     private int Page => CoreTab.IsChecked == true ? 1 : WireTab.IsChecked == true ? 2 : 0;
@@ -54,17 +50,7 @@ public partial class InductorView : UserControl
         Core.SelectionChanged += (_, _) => { if (!updating) Al.Text = $"{SelectedRing.Al}"; Refresh(); };
         LimitUnit.SelectionChanged += (_, e) => ChangeUnit(Limit, e, IScale, [1, .001]);
         LUnit.SelectionChanged += (_, e) => ChangeUnit(L, e, LScale, [1, 1000, 1e6]);
-        Scheme.SelectionChanged += (_, _) =>
-        {
-            if (Scheme.SelectedIndex < 0) return;
-            drafts[slot] = Capture();
-            slot = Scheme.SelectedIndex;
-            supply = PfcConditions.Empty;
-            Restore.Visibility = File.Exists(FileName) ? Visibility.Visible : Visibility.Collapsed;
-            Apply(drafts[slot] ?? Default);
-        };
         Apply(Default);
-        if (File.Exists(FileName)) Restore.Visibility = Visibility.Visible;
     }
 
     private void ChangeUnit(TextBox field, SelectionChangedEventArgs e, double scale, double[] factors)
@@ -264,7 +250,6 @@ public partial class InductorView : UserControl
         finally { updating = false; }
     }
 
-    private void OpenSchemeFolderButton_Click(object sender, RoutedEventArgs e) => SchemeFolderService.OpenSchemeFolder();
     private void Calculate_Click(object sender, RoutedEventArgs e) => Refresh(validate: true);
     private void Reset_Click(object sender, RoutedEventArgs e) => Apply(Default, Page);
 
@@ -275,11 +260,11 @@ public partial class InductorView : UserControl
         Refresh();
     }
 
-    private Design Capture() => new(supply, Method.SelectedIndex, Auto.IsChecked == true, Limit.Text, LimitUnit.SelectedIndex,
-        L.Text, LUnit.SelectedIndex, Rms.Text, Core.SelectedIndex, StackCount.Text, Al.Text, Retention.Text, Bmax.Text,
+    internal Design Capture() => new(Method.SelectedIndex, Auto.IsChecked == true, Limit.Text, LimitUnit.SelectedIndex,
+        Auto.IsChecked == true ? "" : L.Text, LUnit.SelectedIndex, Rms.Text, Core.SelectedIndex, StackCount.Text, Al.Text, Retention.Text, Bmax.Text,
         Bare.Text, Coated.Text, Strands.Text, Jmax.Text, FillMax.Text);
 
-    private void Apply(Design d, int page = -1)
+    internal void Apply(Design d, int page = -1)
     {
         updating = true;
         if (page is -1 or 0)
@@ -302,25 +287,8 @@ public partial class InductorView : UserControl
         Refresh();
     }
 
-    private string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PFC Design");
-    private string FileName => Path.Combine(Folder, $"Inductor-{(char)('A' + slot)}.json");
-    private void Restore_Click(object sender, RoutedEventArgs e)
-    {
-        if (Capture() with { Supply = null } != Default && MessageBox.Show("载入将替换本页设计参数，工况仍由设计总览提供。是否继续？", "载入方案",
-            MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        try
-        {
-            var d = JsonSerializer.Deserialize<Design>(File.ReadAllText(FileName));
-            if (d == null || d.Core < 0 || d.Core >= Rings.Length || d.Method is < 0 or > 1 ||
-                d.CurrentUnit is < 0 or > 1 || d.LUnit is < 0 or > 2)
-                throw new JsonException("选项或单位无效。");
-            Apply(d);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            MessageBox.Show("无法读取电感方案，已保留当前输入。\n" + ex.Message, "电感设计");
-        }
-    }
+    internal static bool IsValid(Design d) => d.Core >= 0 && d.Core < Rings.Length &&
+        d.Method is 0 or 1 && !(d.Method == 1 && d.Auto) && d.CurrentUnit is 0 or 1 && d.LUnit is >= 0 and <= 2;
 
     internal DesignSection[] ReportSections()
     {
@@ -348,19 +316,5 @@ public partial class InductorView : UserControl
             catch (ArgumentException ex) { return DesignSection.Pending(title, ex.Message); }
         }
         return Enumerable.Range(0, sections.Length).Select(Section).ToArray();
-    }
-
-    private void Save_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            for (int page = 0; page < sections.Length; page++) Calculate(page);
-            Directory.CreateDirectory(Folder);
-            File.WriteAllText(FileName, JsonSerializer.Serialize(Capture(), new JsonSerializerOptions { WriteIndented = true }));
-            Restore.Visibility = Visibility.Visible;
-            MessageBox.Show($"已保存至 {FileName}", "保存方案");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        { MessageBox.Show(ex.Message, "电感设计", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 }

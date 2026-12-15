@@ -1,6 +1,8 @@
 ﻿using Microsoft.Win32;
 using System.IO;
+using System.Text.Json;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Controls;
 using System.Windows.Media;
 
@@ -21,7 +23,7 @@ namespace PFCWpf
             InitializeComponent();
             _dashboardView.ConditionsChanged += SyncConditions;
             _dashboardView.ExportReportButton.Click += ExportReport_Click;
-            foreach (var picker in SchemePickers) picker.SelectionChanged += SchemeChanged;
+            savedScheme = CaptureScheme();
             _inductorView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
             _capacitorView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
             _deviceView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
@@ -29,25 +31,103 @@ namespace PFCWpf
             ShowView(_dashboardView, OverviewNavButton);
         }
 
-        private ComboBox[] SchemePickers => [_dashboardView.Scheme, _inductorView.Scheme, _capacitorView.Scheme, _deviceView.Scheme, _lossView.Scheme];
-        private bool switchingScheme;
+        private string? schemePath;
+        private string SchemeName => schemePath == null ? "未命名方案" : Path.GetFileNameWithoutExtension(schemePath);
+        private DesignScheme savedScheme;
+        private bool openingScheme;
 
-        private void SchemeChanged(object sender, SelectionChangedEventArgs e)
+        private DesignScheme CaptureScheme() => new(DesignScheme.CurrentVersion, _dashboardView.Capture(),
+            _inductorView.Capture(), _capacitorView.Capture(), _deviceView.Design);
+
+        private void SetCurrentFile(string path)
         {
-            if (switchingScheme || sender is not ComboBox { SelectedIndex: >= 0 } picker) return;
-            switchingScheme = true;
+            savedScheme = CaptureScheme();
+            schemePath = path;
+            foreach (var label in new[] { _dashboardView.Scheme, _inductorView.Scheme, _capacitorView.Scheme,
+                         _deviceView.Scheme, _lossView.Scheme, _compareView.Scheme })
+            {
+                label.Content = SchemeName;
+                label.ToolTip = path;
+            }
+        }
+
+        private void SaveScheme_Executed(object sender, ExecutedRoutedEventArgs e)
+        {
+            e.Handled = true;
+            SaveScheme();
+        }
+
+        private bool SaveScheme()
+        {
             try
             {
-                foreach (var other in SchemePickers) other.SelectedIndex = picker.SelectedIndex;
+                var picker = SchemeFolderService.SaveDialog(schemePath);
+                if (picker.ShowDialog(this) != true) return false;
+                SaveSchemeTo(picker.FileName);
+                return true;
             }
-            finally { switchingScheme = false; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or JsonException)
+            {
+                MessageBox.Show(this, ex.Message, "无法保存方案", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+        }
+
+        private void SaveSchemeTo(string path)
+        {
+            if (!string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase) ||
+                string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(path)))
+                throw new ArgumentException("请填写方案名称并使用 .json 扩展名。");
+            CaptureScheme().Save(path);
+            SetCurrentFile(path);
+        }
+
+        private void OpenScheme_Executed(object sender, ExecutedRoutedEventArgs e)
+        {
+            e.Handled = true;
+            try
+            {
+                var picker = SchemeFolderService.OpenDialog(schemePath);
+                if (picker.ShowDialog(this) != true) return;
+                var next = DesignScheme.Read(picker.FileName);
+                if (CaptureScheme().HasChangesSince(savedScheme))
+                {
+                    var answer = MessageBox.Show(this, $"“{SchemeName}”有未保存的修改。打开其他方案前是否保存？",
+                        "打开方案", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
+                    if (answer == MessageBoxResult.Cancel) return;
+                    if (answer == MessageBoxResult.Yes)
+                    {
+                        if (!SaveScheme()) return;
+                        if (string.Equals(schemePath, picker.FileName, StringComparison.OrdinalIgnoreCase)) return;
+                    }
+                }
+                ApplyScheme(next);
+                SetCurrentFile(picker.FileName);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or JsonException)
+            {
+                string message = ex is JsonException ? "文件内容不完整或格式不正确，请选择有效的 PFC 方案文件。" : ex.Message;
+                MessageBox.Show(this, message, "无法打开方案", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void ApplyScheme(DesignScheme scheme)
+        {
+            openingScheme = true;
+            try
+            {
+                _dashboardView.Apply(scheme.Overview);
+                _inductorView.Apply(scheme.Inductor);
+                _capacitorView.Apply(scheme.Capacitor);
+                _deviceView.Apply(scheme.Devices, _dashboardView.Conditions);
+            }
+            finally { openingScheme = false; }
             SyncConditions(_dashboardView.Conditions);
         }
 
         private void SyncConditions(PfcConditions conditions)
         {
-            // Let every page finish switching its own draft before recalculating the new scheme.
-            if (switchingScheme || SchemePickers.Any(p => p.SelectedIndex != _dashboardView.Scheme.SelectedIndex)) return;
+            if (openingScheme) return;
             _inductorView.SetConditions(conditions);
             _capacitorView.SetConditions(conditions);
             _deviceView.SetConditions(conditions);
@@ -64,14 +144,11 @@ namespace PFCWpf
             _lossView.Display(conditions, CalculateLosses(conditions));
         }
 
-        // Read the active drafts on the UI thread. Export never depends on which tabs were visited.
+        // Snapshot all editors before the PDF is written on a background thread.
         private DesignReport CaptureReport()
         {
             var conditions = _dashboardView.ReportConditions();
-            int slot = _dashboardView.Scheme.SelectedIndex;
-            if (slot < 0 || switchingScheme || SchemePickers.Any(p => p.SelectedIndex != slot))
-                throw new InvalidOperationException("请等待方案切换完成后再导出。");
-            return new((char)('A' + slot), DateTime.Now, conditions,
+            return new(SchemeName, DateTime.Now, conditions,
                 _inductorView.ReportSections(), _capacitorView.ReportSections(),
                 _deviceView.ReportArm(true), _deviceView.ReportArm(false), CalculateLosses(conditions));
         }
@@ -81,11 +158,10 @@ namespace PFCWpf
             try
             {
                 var report = CaptureReport();
-                Directory.CreateDirectory(DashboardView.Folder);
                 var picker = new SaveFileDialog
                 {
-                    Title = "导出 PFC 设计报告", InitialDirectory = DashboardView.Folder,
-                    FileName = $"PFC设计报告-方案{report.Scheme}-{report.Created:yyyyMMdd-HHmmss}.pdf",
+                    Title = "导出 PFC 设计报告", InitialDirectory = SchemeFolderService.DirectoryFor(schemePath),
+                    FileName = $"PFC设计报告-{report.ShortName(75)}-{report.Created:yyyyMMdd-HHmmss}.pdf",
                     Filter = "PDF 文档 (*.pdf)|*.pdf", DefaultExt = ".pdf", AddExtension = true, OverwritePrompt = true
                 };
                 if (picker.ShowDialog(this) != true) return;
@@ -94,7 +170,7 @@ namespace PFCWpf
                     throw new ArgumentException("请使用 .pdf 扩展名保存报告。");
                 _dashboardView.ExportReportButton.IsEnabled = false;
                 await Task.Run(() => ReportPdf.Save(report, path));
-                MessageBox.Show(this, $"方案 {report.Scheme} 的设计报告已导出至：\n{path}", "导出报告");
+                MessageBox.Show(this, $"“{report.Scheme}”的设计报告已导出至：\n{path}", "导出报告");
             }
             catch (Exception ex)
             {

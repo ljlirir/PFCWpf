@@ -1,8 +1,17 @@
 namespace PFCWpf;
 
 // Value-only snapshot: the PDF writer can run without accessing any WPF controls.
-internal sealed record DesignReport(char Scheme, DateTime Created, PfcConditions Conditions,
-    DesignSection[] Inductor, DesignSection[] Capacitor, ArmReport High, ArmReport Line, PowerLosses Losses);
+internal sealed record DesignReport(string Scheme, DateTime Created, PfcConditions Conditions,
+    DesignSection[] Inductor, DesignSection[] Capacitor, ArmReport High, ArmReport Line, PowerLosses Losses)
+{
+    internal string ShortName(int maxLength)
+    {
+        if (Scheme.Length <= maxLength) return Scheme;
+        int length = maxLength - 1;
+        if (char.IsHighSurrogate(Scheme[length - 1])) length--;
+        return Scheme[..length] + "…";
+    }
+}
 
 internal sealed record ArmReport(PowerDevice? Applied, string Filters, string? Warning);
 

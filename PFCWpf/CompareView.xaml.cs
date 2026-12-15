@@ -9,10 +9,5 @@ namespace PFCWpf
         {
             InitializeComponent();
         }
-
-        private void OpenSchemeFolderButton_Click(object sender, RoutedEventArgs e)
-        {
-            SchemeFolderService.OpenSchemeFolder();
-        }
     }
 }

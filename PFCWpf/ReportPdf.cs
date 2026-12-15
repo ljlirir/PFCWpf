@@ -72,7 +72,7 @@ internal sealed class ReportPdf : IDisposable
         regular = ReportFont(false);
         bold = ReportFont(true);
         var metadata = SKDocumentPdfMetadata.Default;
-        metadata.Title = $"图腾柱 PFC 设计报告 · 方案 {report.Scheme}";
+        metadata.Title = $"图腾柱 PFC 设计报告 · {report.Scheme}";
         metadata.Author = "PFC Design";
         metadata.Creation = report.Created;
         using var doc = SKDocument.CreatePdf(output, metadata) ?? throw new IOException("无法创建 PDF 文档。");
@@ -127,11 +127,12 @@ internal sealed class ReportPdf : IDisposable
         }
         Text("PFC Design", Left + 25, 40, 11, Ink, true);
         Text("图腾柱 PFC 设计报告", Left + 105, 40, 10, Muted);
-        End($"方案 {report.Scheme}     /     {report.Created:yyyy-MM-dd HH:mm}", Right, 40, 9.5f, Muted);
+        End($"{report.Created:yyyy-MM-dd HH:mm}", Right, 40, 9.5f, Muted);
         Box(Left, 55, Span, 1, Hairline);
         Text($"{number:00}", Left, 99, 24, Blue, true);
         Text(title, Left + 48, 99, 24, Ink, true);
-        End($"{report.Conditions.Mode}    /    方案 {report.Scheme}", Right, 98, 11, Blue, true);
+        string name = report.ShortName(25);
+        End($"{report.Conditions.Mode}    /    {name}", Right, 98, 11, Blue, true, 305);
         var c = report.Conditions;
         Text($"输入 {c.Input:G8} V AC     /     输出 {c.Output:G8} V DC     /     电网 {c.Hz:G8} Hz     /     开关 {c.KHz:G8} kHz", Left, 122, 10.5f, Muted);
         Box(Left, 793, Span, .8f, Hairline);

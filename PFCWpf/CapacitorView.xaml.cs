@@ -1,6 +1,4 @@
 ﻿using System.Globalization;
-using System.IO;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -10,14 +8,12 @@ namespace PFCWpf;
 
 public partial class CapacitorView : UserControl
 {
-    private record Design(PfcConditions? Supply, string Limit = "", string Hold = "", string Floor = "",
+    internal sealed record Design(string Limit = "", string Hold = "", string Floor = "",
         string Cap = "", string Count = "", int VoltUnit = 0, int TimeUnit = 0, int FloorUnit = 0, int CapUnit = 0,
         bool Estimate = true, string High = "", string LowEsr = "", string HighEsr = "", bool Voltage = true,
         string Rated = "", string Rating = "", string Tolerance = "", string Reserve = "");
-    private static readonly Design Default = new(Supply: null);
-    private readonly Design?[] drafts = new Design?[3];
+    internal static readonly Design Default = new();
     private readonly (string Name, TextBox[] Fields)[] sections;
-    private int slot;
     private bool updating;
     private PfcConditions supply = PfcConditions.Empty;
     private int Page => RippleTab.IsChecked == true ? 1 : SelectionTab.IsChecked == true ? 2 : 0;
@@ -41,17 +37,7 @@ public partial class CapacitorView : UserControl
         BindUnit(Hold, HoldUnit, Seconds);
         BindUnit(Minimum, MinimumUnit, FloorVolts);
         BindUnit(Cap, CapUnit, Farads);
-        Scheme.SelectionChanged += (_, _) =>
-        {
-            if (Scheme.SelectedIndex < 0) return;
-            drafts[slot] = Capture();
-            slot = Scheme.SelectedIndex;
-            supply = PfcConditions.Empty;
-            Restore.Visibility = File.Exists(FileName) ? Visibility.Visible : Visibility.Collapsed;
-            Apply(drafts[slot] ?? Default);
-        };
         Apply(Default);
-        if (File.Exists(FileName)) Restore.Visibility = Visibility.Visible;
     }
 
     private void BindUnit(TextBox field, ComboBox unit, double[] scales)
@@ -287,7 +273,6 @@ public partial class CapacitorView : UserControl
         Label($"单只纹波电流  {b.PerPart:G4} A", 210, 189, b.CurrentOk ? Blue : Warn, 15);
     }
 
-    private void OpenSchemeFolderButton_Click(object sender, RoutedEventArgs e) => SchemeFolderService.OpenSchemeFolder();
     private void Calculate_Click(object sender, RoutedEventArgs e) => Refresh(validate: true);
     private void Reset_Click(object sender, RoutedEventArgs e) => Apply(Default, Page);
 
@@ -298,12 +283,12 @@ public partial class CapacitorView : UserControl
         Refresh();
     }
 
-    private Design Capture() => new(supply, Limit.Text, Hold.Text, Minimum.Text, Cap.Text, CountBox.Text,
+    internal Design Capture() => new(Limit.Text, Hold.Text, Minimum.Text, Cap.Text, CountBox.Text,
         LimitUnit.SelectedIndex, HoldUnit.SelectedIndex, MinimumUnit.SelectedIndex, CapUnit.SelectedIndex,
-        Auto.IsChecked == true, High.Text, LowEsr.Text, HighEsr.Text, Voltage.IsChecked == true,
+        Auto.IsChecked == true, Auto.IsChecked == true ? "" : High.Text, LowEsr.Text, HighEsr.Text, Voltage.IsChecked == true,
         Rated.Text, Rating.Text, Tolerance.Text, Reserve.Text);
 
-    private void Apply(Design d, int page = -1)
+    internal void Apply(Design d, int page = -1)
     {
         updating = true;
         if (page is -1 or 0)
@@ -322,25 +307,6 @@ public partial class CapacitorView : UserControl
             (Rated.Text, Rating.Text, Tolerance.Text, Reserve.Text) = (d.Rated, d.Rating, d.Tolerance, d.Reserve);
         updating = false;
         Refresh();
-    }
-
-    private static string Folder => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PFC Design");
-    private string FileName => System.IO.Path.Combine(Folder, $"Capacitor-{(char)('A' + slot)}.json");
-    private void Restore_Click(object sender, RoutedEventArgs e)
-    {
-        if (Capture() with { Supply = null } != Default && MessageBox.Show("载入将替换本页设计参数，工况仍由设计总览提供。是否继续？", "载入方案",
-            MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        try
-        {
-            var d = JsonSerializer.Deserialize<Design>(File.ReadAllText(FileName));
-            if (d == null || d.VoltUnit is < 0 or > 1 || d.TimeUnit is < 0 or > 1 || d.FloorUnit is < 0 or > 1 || d.CapUnit is < 0 or > 2)
-                throw new JsonException("单位无效。");
-            Apply(d);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
-        {
-            MessageBox.Show("无法读取电容方案，已保留当前输入。\n" + ex.Message, "电容设计");
-        }
     }
 
     internal DesignSection[] ReportSections()
@@ -367,19 +333,5 @@ public partial class CapacitorView : UserControl
                 [.. inputs, .. check.Lines.Select(r => new ReportField(r.Label, r.Value, r.Ok))]);
         }
         return Enumerable.Range(0, sections.Length).Select(Section).ToArray();
-    }
-
-    private void Save_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Calculate();
-            Directory.CreateDirectory(Folder);
-            File.WriteAllText(FileName, JsonSerializer.Serialize(Capture(), new JsonSerializerOptions { WriteIndented = true }));
-            Restore.Visibility = Visibility.Visible;
-            MessageBox.Show($"已保存至 {FileName}", "保存方案");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        { MessageBox.Show(ex.Message, "电容设计", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 }
