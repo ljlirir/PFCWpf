@@ -9,7 +9,7 @@ internal sealed record PowerDevice(string Model, string Family, string Package, 
     public static readonly string[] HighTypes = [Sic, Gan, Si], LineTypes = [Si, Igbt];
     public string JunctionText => JunctionRange is { } t ? $"{t.Min} ~ {t.Max} °C" : "—";
     public string? CurrentNote => Model == "IMZA120R040M2H"
-        ? "手册首页与表 2 的电流标注不一致。此处按表 2 取壳温 25 °C 时的 48 A，壳温 100 °C 时为 34 A。" : null;
+        ? Ui.T("手册首页与表 2 的电流标注不一致。此处按表 2 取壳温 25 °C 时的 48 A，壳温 100 °C 时为 34 A。", "The cover and Table 2 differ. Table 2 specifies 48 A at 25 °C and 34 A at 100 °C case temperature.") : null;
     public string Source => Family == Sic || Model == "IGL65R110D2"
         ? $"https://www.infineon.com/assets/row/public/documents/24/49/infineon-{Model.ToLowerInvariant()}-datasheet-en.pdf"
         : $"https://www.infineon.com/part/{Model}";
@@ -61,16 +61,16 @@ internal sealed record DeviceArm(string Family, string Package = DeviceArm.AllPa
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         if (!TryNumber(text, out var value) || value > 1e12m || (temperature ? value < -273.15m : value <= 0))
-            throw new ArgumentException(temperature ? "参考结温须为不低于 −273.15 °C 的数值。" : $"{label}须为正数，最大 10¹²。");
+            throw new ArgumentException(temperature ? Ui.T("参考结温须为不低于 −273.15 °C 的数值。", "Junction temperature must be at least −273.15 °C.") : Ui.T($"{label}须为正数，最大 10¹²。", $"{label} must be positive and at most 10¹²."));
         return value;
     }
 
     public PowerDevice[] Matches(bool high, decimal output)
     {
-        var minV = Math.Max(output, (Read(Voltage, "最低耐压") ?? 0) * (VoltageUnit == 1 ? 1000 : 1));
-        var minA = (Read(Current, "最小连续电流") ?? 0) * (CurrentUnit == 1 ? .001m : 1);
-        var limit = Read(Limit, Family == PowerDevice.Igbt ? "饱和压降上限" : "导通电阻上限");
-        var extra = Read(Characteristic, high ? "栅极电荷上限" : "参考结温", !high);
+        var minV = Math.Max(output, (Read(Voltage, Ui.T("最低耐压", "Minimum voltage")) ?? 0) * (VoltageUnit == 1 ? 1000 : 1));
+        var minA = (Read(Current, Ui.T("最小连续电流", "Minimum current")) ?? 0) * (CurrentUnit == 1 ? .001m : 1);
+        var limit = Read(Limit, Family == PowerDevice.Igbt ? Ui.T("饱和压降上限", "VCE(sat) limit") : Ui.T("导通电阻上限", "RDS(on) limit"));
+        var extra = Read(Characteristic, high ? Ui.T("栅极电荷上限", "Gate charge limit") : Ui.T("参考结温", "Junction temperature"), !high);
         return PowerDevice.Catalog.Where(d => d.Family == Family && (Package == AllPackages || d.Package == Package)
             && d.Volts >= minV && d.Amps >= minA && (limit == null || d.Conduction <= limit)
             && (extra == null || (high ? d.GateCharge <= extra : d.JunctionRange is { } t && extra >= t.Min && extra <= t.Max))).ToArray();

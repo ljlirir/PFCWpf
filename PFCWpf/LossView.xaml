@@ -29,7 +29,7 @@
             <RowDefinition Height="76"/><RowDefinition Height="64"/><RowDefinition Height="108"/><RowDefinition/>
         </Grid.RowDefinitions>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
-            <TextBlock Text="损耗分析" FontSize="27" FontWeight="Bold"/>
+            <TextBlock Text="{DynamicResource Text.Loss}" FontSize="27" FontWeight="Bold"/>
             <Border Width="1" Height="28" Background="#9AA9BC" Margin="24,0,22,0"/>
             <Button Style="{StaticResource FolderIconButtonStyle}" />
             <Label x:Name="Scheme" Style="{StaticResource SchemeNameStyle}" />
@@ -43,20 +43,20 @@
                     <Style TargetType="Border"><Setter Property="BorderBrush" Value="#DFE7F1"/><Setter Property="BorderThickness" Value="0,0,1,0"/></Style>
                 </UniformGrid.Resources>
                 <Border><StackPanel>
-                    <TextBlock x:Name="TotalTitle" Text="估算总损耗" Style="{StaticResource Muted}"/>
+                    <TextBlock x:Name="TotalTitle" Text="{DynamicResource Text.TotalLoss}" Style="{StaticResource Muted}"/>
                     <Viewbox><TextBlock x:Name="Total" Style="{StaticResource Metric}"/></Viewbox>
                 </StackPanel></Border>
-                <Border ToolTip="输出功率 ÷（输出功率 + 六项估算损耗）">
-                    <StackPanel><TextBlock Text="功率级估算效率" Style="{StaticResource Muted}"/>
+                <Border ToolTip="{DynamicResource Text.EffTip}">
+                    <StackPanel><TextBlock Text="{DynamicResource Text.StageEfficiency}" Style="{StaticResource Muted}"/>
                         <Viewbox><TextBlock x:Name="Efficiency" Style="{StaticResource Metric}" Foreground="{StaticResource AccentBrush}"/></Viewbox>
                     </StackPanel>
                 </Border>
                 <Border><StackPanel>
-                    <TextBlock Text="输入电流有效值" Style="{StaticResource Muted}"/>
+                    <TextBlock Text="{DynamicResource Text.InputRms}" Style="{StaticResource Muted}"/>
                     <Viewbox><TextBlock x:Name="Current" Style="{StaticResource Metric}"/></Viewbox>
                 </StackPanel></Border>
                 <StackPanel>
-                    <TextBlock Text="额定输出功率" Style="{StaticResource Muted}"/>
+                    <TextBlock Text="{DynamicResource Text.OutputPower}" Style="{StaticResource Muted}"/>
                     <Viewbox><TextBlock x:Name="OutputPower" Style="{StaticResource Metric}"/></Viewbox>
                 </StackPanel>
             </UniformGrid>
@@ -67,7 +67,7 @@
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition/><RowDefinition Height="34"/></Grid.RowDefinitions>
                     <Border BorderBrush="#DBE5F0" BorderThickness="0,0,0,1" Padding="0,0,0,8">
-                        <Grid><TextBlock Text="损耗分布" Style="{StaticResource Section}"/>
+                        <Grid><TextBlock Text="{DynamicResource Text.Breakdown}" Style="{StaticResource Section}"/>
                             <TextBlock x:Name="Coverage" Style="{StaticResource Muted}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                         </Grid>
                     </Border>
@@ -100,7 +100,7 @@
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition/></Grid.RowDefinitions>
                     <Border BorderBrush="#DBE5F0" BorderThickness="0,0,0,1" Padding="0,0,0,8">
-                        <TextBlock Text="分析摘要" Style="{StaticResource Section}"/>
+                        <TextBlock Text="{DynamicResource Text.Summary}" Style="{StaticResource Section}"/>
                     </Border>
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" x:Name="Notes">
                         <StackPanel Margin="0,14,4,0">

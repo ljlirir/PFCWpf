@@ -72,15 +72,15 @@ internal sealed record DesignScheme(int Version, DashboardView.Inputs Overview, 
 
     private void Validate()
     {
-        if (Version != CurrentVersion) throw new ArgumentException("当前软件不支持此方案文件版本。");
+        if (Version != CurrentVersion) throw new ArgumentException(Ui.T("当前软件不支持此方案文件版本。", "Unsupported design file version."));
         var d = Overview;
         if (d.Mode is < 0 or > 2 || new[] { d.PowerUnit, d.InputUnit, d.GridUnit, d.OutputUnit,
                 d.SwitchingUnit, d.EfficiencyUnit }.Any(i => i is < 0 or > 1))
-            throw new ArgumentException("方案中的工作模式或总览单位无效。");
-        if (!InductorView.IsValid(Inductor)) throw new ArgumentException("方案中的磁芯、计算方式或电感单位无效。");
+            throw new ArgumentException(Ui.T("方案中的工作模式或总览单位无效。", "Invalid operating mode or overview units."));
+        if (!InductorView.IsValid(Inductor)) throw new ArgumentException(Ui.T("方案中的磁芯、计算方式或电感单位无效。", "Invalid core, calculation method or inductance unit."));
         if (Capacitor.VoltUnit is < 0 or > 1 || Capacitor.TimeUnit is < 0 or > 1 ||
-            Capacitor.FloorUnit is < 0 or > 1 || Capacitor.CapUnit is < 0 or > 2)
-            throw new ArgumentException("方案中的电容单位无效。");
+            Capacitor.FloorUnit is < 0 or > 1 || Capacitor.CapUnit is < 0 or > 3)
+            throw new ArgumentException(Ui.T("方案中的电容单位无效。", "Invalid capacitor units."));
         DeviceView.Validate(Devices);
     }
 }

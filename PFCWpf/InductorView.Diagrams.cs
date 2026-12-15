@@ -43,20 +43,20 @@ public partial class InductorView
         Sketch.Children.Add(new Path { Fill = coating, Stroke = Muted, Data = new CombinedGeometry(GeometryCombineMode.Exclude,
             new EllipseGeometry(center, 76, 76), new EllipseGeometry(center, inner, inner)) });
         Dimension(116 - inner, 116 + inner, 96);
-        Label("内径", 116, 81, Muted, 12);
+        Label(Ui.T("内径", "ID"), 116, 81, Muted, 12);
         Label($"{ring.ID:g}", 116, 110, Blue, 13);
         Line(40, 98, 40, 188, Muted);
         Line(192, 98, 192, 188, Muted);
         Dimension(40, 192, 183);
-        Label($"外径  {ring.OD:g} mm", 116, 199, Blue);
+        Label(Ui.T($"外径  {ring.OD:g} mm", $"OD  {ring.OD:g} mm"), 116, 199, Blue);
         int count = (int)Read(StackCount);
         double h = Math.Min(112 / (double)count, 140 * ring.Height / ring.OD);
         double top = 94 - h * count / 2;
         for (int i = 0; i < count; i++)
             Place(new Rectangle { Fill = coating, Width = 130, Height = h - 1, RadiusX = 3, RadiusY = 3 }, 245, top + i * h);
-        Label($"{count} 片叠加", 310, top - 17, Muted);
-        Label($"总高  {ring.Height * count:G5} mm", 310, top + count * h + 18, Blue);
-        Label($"单片高度  {ring.Height:g} mm", 310, 199, Muted, 13);
+        Label(Ui.T($"{count} 片叠加", $"Stack: {count}"), 310, top - 17, Muted);
+        Label(Ui.T($"总高  {ring.Height * count:G5} mm", $"Height  {ring.Height * count:G5} mm"), 310, top + count * h + 18, Blue);
+        Label(Ui.T($"单片高度  {ring.Height:g} mm", $"Each  {ring.Height:g} mm"), 310, 199, Muted, 13);
     }
 
     private void DrawWires()
@@ -82,12 +82,12 @@ public partial class InductorView
             d *= bare / coated;
             Place(new Ellipse { Width = d, Height = d, Fill = copper }, x - d / 2, y - d / 2);
         }
-        Label(count == shown ? $"{count} 股并绕" : $"{count} 股并绕（局部）", 112, 195, Muted);
+        Label(count == shown ? Ui.T($"{count} 股并绕", $"Strands: {count}") : Ui.T($"{count} 股并绕（局部）", $"Strands: {count} (detail)"), 112, 195, Muted);
         Place(new Ellipse { Width = 100, Height = 100, Fill = varnish }, 261, 25);
         double diameter = 100 * bare / coated;
         Place(new Ellipse { Width = diameter, Height = diameter, Fill = copper }, 311 - diameter / 2, 75 - diameter / 2);
         Dimension(261, 361, 138);
-        Label($"含漆外径  {coated:G5} mm", 311, 158, Blue);
-        Label($"裸铜直径  {bare:G5} mm", 311, 184, Muted);
+        Label(Ui.T($"含漆外径  {coated:G5} mm", $"Coated  {coated:G5} mm"), 311, 158, Blue);
+        Label(Ui.T($"裸铜直径  {bare:G5} mm", $"Bare  {bare:G5} mm"), 311, 184, Muted);
     }
 }

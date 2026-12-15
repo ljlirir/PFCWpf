@@ -111,7 +111,7 @@
 
         <Grid Grid.Row="0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="电感设计" FontSize="27" FontWeight="Bold" Foreground="#121C2B" />
+                <TextBlock Text="{DynamicResource Text.Inductor}" FontSize="27" FontWeight="Bold" Foreground="#121C2B" />
                 <Border Width="1" Height="28" Background="#9AA9BC" Margin="24,0,22,0" />
                 <Button Style="{StaticResource FolderIconButtonStyle}" />
                 <Label x:Name="Scheme" Style="{StaticResource SchemeNameStyle}" />
@@ -146,19 +146,19 @@
                         </Grid.RowDefinitions>
                         <Border VerticalAlignment="Bottom" Height="1" Background="#DCE4EF"/>
                         <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="RippleTab" Style="{StaticResource DesignTab}" Content="电感量计算" IsChecked="True"/>
-                            <RadioButton x:Name="CoreTab" Style="{StaticResource DesignTab}" Content="磁芯选型"/>
-                            <RadioButton x:Name="WireTab" Style="{StaticResource DesignTab}" Content="绕组设计" Margin="0"/>
+                            <RadioButton x:Name="RippleTab" Style="{StaticResource DesignTab}" Content="{DynamicResource Text.Inductance}" IsChecked="True"/>
+                            <RadioButton x:Name="CoreTab" Style="{StaticResource DesignTab}" Content="{DynamicResource Text.Core}"/>
+                            <RadioButton x:Name="WireTab" Style="{StaticResource DesignTab}" Content="{DynamicResource Text.Wire}" Margin="0"/>
                         </StackPanel>
                         <ScrollViewer x:Name="Fields" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="3,12,3,6">
                             <Grid>
                                 <StackPanel x:Name="RippleForm">
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="计算方式" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Method}" VerticalAlignment="Center"/>
                                         <ComboBox x:Name="Method" Style="{StaticResource InputComboBoxStyle}"/>
                                     </DockPanel>
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="允许纹波峰峰值" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.RippleLimit}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
@@ -167,21 +167,21 @@
                                                         <ComboBoxItem Content="mA"/>
                                                     </ComboBox>
                                                 </Border>
-                                                <TextBox x:Name="Limit" AutomationProperties.Name="允许纹波峰峰值" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <TextBox x:Name="Limit" AutomationProperties.Name="{DynamicResource Text.RippleLimit}" Style="{StaticResource InputTextBoxStyle}"/>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="电感取值" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.LSource}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}" Background="#F1F5FA">
                                             <UniformGrid Columns="2">
-                                                <RadioButton x:Name="Auto" Style="{StaticResource Choice}" Content="自动推荐"/>
-                                                <RadioButton x:Name="Manual" Style="{StaticResource Choice}" Content="手动输入" IsChecked="True"/>
+                                                <RadioButton x:Name="Auto" Style="{StaticResource Choice}" Content="{DynamicResource Text.Auto}"/>
+                                                <RadioButton x:Name="Manual" Style="{StaticResource Choice}" Content="{DynamicResource Text.Manual}" IsChecked="True"/>
                                             </UniformGrid>
                                         </Border>
                                     </DockPanel>
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="选用电感量" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.SelectedL}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
@@ -191,149 +191,149 @@
                                                         <ComboBoxItem Content="H"/>
                                                     </ComboBox>
                                                 </Border>
-                                                <TextBox x:Name="L" AutomationProperties.Name="选用电感量" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <TextBox x:Name="L" AutomationProperties.Name="{DynamicResource Text.SelectedL}" Style="{StaticResource InputTextBoxStyle}"/>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="输入电流有效值" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.InputRms}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
                                                     <TextBlock Style="{StaticResource Unit}" Text="A"/>
                                                 </Border>
-                                                <Grid ToolTip="磁芯和绕组校核使用此电流。留空时采用设计总览计算值。">
-                                                    <TextBox x:Name="Rms" AutomationProperties.Name="输入电流有效值" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <Grid ToolTip="{DynamicResource Text.CurrentTip}">
+                                                    <TextBox x:Name="Rms" AutomationProperties.Name="{DynamicResource Text.InputRms}" Style="{StaticResource InputTextBoxStyle}"/>
                                                     <TextBlock x:Name="OverviewRms" Margin="11,0,0,0" VerticalAlignment="Center"
                                                                Foreground="{StaticResource AccentBrush}" IsHitTestVisible="False"/>
                                                 </Grid>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <TextBlock Text="磁芯和绕组校核可手填电流，留空时取总览计算值。电感按 E12 系列向上推荐。" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
+                                    <TextBlock Text="{DynamicResource Text.InductorTip}" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
                                 </StackPanel>
                                 <StackPanel x:Name="CoreForm" Visibility="Collapsed">
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="磁芯型号" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.CoreModel}" VerticalAlignment="Center"/>
                                         <ComboBox x:Name="Core" FontSize="14" Style="{StaticResource InputComboBoxStyle}"/>
                                     </DockPanel>
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="叠加数量" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.StackCount}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
-                                                    <TextBlock Style="{StaticResource Unit}" Text="片"/>
+                                                    <TextBlock Style="{StaticResource Unit}" Text="{DynamicResource Text.CoreUnit}"/>
                                                 </Border>
-                                                <TextBox x:Name="StackCount" AutomationProperties.Name="叠加数量" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <TextBox x:Name="StackCount" AutomationProperties.Name="{DynamicResource Text.StackCount}" Style="{StaticResource InputTextBoxStyle}"/>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="标称电感系数 AL" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Al}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
-                                                    <TextBlock Style="{StaticResource Unit}" Text="nH/匝²"/>
+                                                    <TextBlock Style="{StaticResource Unit}" Text="{DynamicResource Text.AlUnit}"/>
                                                 </Border>
-                                                <TextBox x:Name="Al" AutomationProperties.Name="标称电感系数 AL" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <TextBox x:Name="Al" AutomationProperties.Name="{DynamicResource Text.Al}" Style="{StaticResource InputTextBoxStyle}"/>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="偏置后 AL 保留率" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Retention}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
                                                     <TextBlock Style="{StaticResource Unit}" Text="%"/>
                                                 </Border>
-                                                <TextBox x:Name="Retention" AutomationProperties.Name="偏置后 AL 保留率" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <TextBox x:Name="Retention" AutomationProperties.Name="{DynamicResource Text.Retention}" Style="{StaticResource InputTextBoxStyle}"/>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="允许峰值磁密" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.FluxLimit}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
                                                     <TextBlock Style="{StaticResource Unit}" Text="T"/>
                                                 </Border>
-                                                <TextBox x:Name="Bmax" AutomationProperties.Name="允许峰值磁密" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <TextBox x:Name="Bmax" AutomationProperties.Name="{DynamicResource Text.FluxLimit}" Style="{StaticResource InputTextBoxStyle}"/>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <TextBlock Text="请按厂家直流偏置曲线填写保留率。磁密为估算值。" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
+                                    <TextBlock Text="{DynamicResource Text.BiasTip}" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
                                 </StackPanel>
                                 <StackPanel x:Name="WireForm" Visibility="Collapsed">
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="单股裸铜直径" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Bare}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
                                                     <TextBlock Style="{StaticResource Unit}" Text="mm"/>
                                                 </Border>
-                                                <TextBox x:Name="Bare" AutomationProperties.Name="单股裸铜直径" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <TextBox x:Name="Bare" AutomationProperties.Name="{DynamicResource Text.Bare}" Style="{StaticResource InputTextBoxStyle}"/>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="单股含漆外径" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Coated}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
                                                     <TextBlock Style="{StaticResource Unit}" Text="mm"/>
                                                 </Border>
-                                                <TextBox x:Name="Coated" AutomationProperties.Name="单股含漆外径" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <TextBox x:Name="Coated" AutomationProperties.Name="{DynamicResource Text.Coated}" Style="{StaticResource InputTextBoxStyle}"/>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="并绕股数" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Strands}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
-                                                    <TextBlock Style="{StaticResource Unit}" Text="股"/>
+                                                    <TextBlock Style="{StaticResource Unit}" Text="{DynamicResource Text.StrandUnit}"/>
                                                 </Border>
-                                                <TextBox x:Name="Strands" AutomationProperties.Name="并绕股数" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <TextBox x:Name="Strands" AutomationProperties.Name="{DynamicResource Text.Strands}" Style="{StaticResource InputTextBoxStyle}"/>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="电流密度上限" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Jmax}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
                                                     <TextBlock Style="{StaticResource Unit}" Text="A/mm²"/>
                                                 </Border>
-                                                <TextBox x:Name="Jmax" AutomationProperties.Name="电流密度上限" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <TextBox x:Name="Jmax" AutomationProperties.Name="{DynamicResource Text.Jmax}" Style="{StaticResource InputTextBoxStyle}"/>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
                                     <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="窗口占用率上限" VerticalAlignment="Center"/>
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Fill}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
                                                     <TextBlock Style="{StaticResource Unit}" Text="%"/>
                                                 </Border>
-                                                <TextBox x:Name="FillMax" AutomationProperties.Name="窗口占用率上限" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <TextBox x:Name="FillMax" AutomationProperties.Name="{DynamicResource Text.Fill}" Style="{StaticResource InputTextBoxStyle}"/>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <TextBlock Text="按漆包圆铜线估算。窗口占用率计入漆层，未计绕制间隙。" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
+                                    <TextBlock Text="{DynamicResource Text.WireTip}" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
                                 </StackPanel>
                             </Grid>
                         </ScrollViewer>
                         <Border Grid.Row="3" Background="#DCE4EF"/>
                         <Border Grid.Row="4" Background="#EAF2FF" CornerRadius="7" Margin="0,12,0,7" Padding="14,0">
                             <DockPanel>
-                                <TextBlock x:Name="Metric" VerticalAlignment="Center" FontSize="16" FontWeight="Bold" Text="最小电感量"/>
+                                <TextBlock x:Name="Metric" VerticalAlignment="Center" FontSize="16" FontWeight="Bold" Text="{DynamicResource Text.MinimumL}"/>
                                 <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right"><TextBlock x:Name="Result" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Text="—"/></Viewbox>
                             </DockPanel>
                         </Border>
                         <Grid Grid.Row="5" Margin="0,6,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                            <Button Click="Calculate_Click" Content="重新计算" Background="{StaticResource AccentBrush}" Foreground="White" FontSize="16" FontWeight="SemiBold" Cursor="Hand" BorderThickness="0"/>
-                            <Button Grid.Column="2" Click="Reset_Click" Content="重置" Background="White" BorderBrush="#B9C9DD" FontSize="16" Cursor="Hand" ToolTip="重置当前页签"/>
+                            <Button Click="Calculate_Click" Content="{DynamicResource Text.Recalculate}" Background="{StaticResource AccentBrush}" Foreground="White" FontSize="16" FontWeight="SemiBold" Cursor="Hand" BorderThickness="0"/>
+                            <Button Grid.Column="2" Click="Reset_Click" Content="{DynamicResource Text.Reset}" Background="White" BorderBrush="#B9C9DD" FontSize="16" Cursor="Hand" ToolTip="{DynamicResource Text.ResetTab}"/>
                         </Grid>
                     </Grid>
                 </Border>
@@ -345,8 +345,8 @@
                             <Border BorderBrush="#DCE4EF" BorderThickness="0,0,0,1" Padding="0,0,0,7">
                                 <DockPanel>
                                     <TextBlock Text="∿" Foreground="{StaticResource AccentBrush}" FontSize="23" Margin="0,0,9,0"/>
-                                    <TextBlock x:Name="PreviewTitle" Text="电感预览" FontSize="19" FontWeight="Bold"/>
-                                    <TextBlock x:Name="Caption" Text="结构示意" Foreground="#576E8C" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                    <TextBlock x:Name="PreviewTitle" Text="{DynamicResource Text.LPreview}" FontSize="19" FontWeight="Bold"/>
+                                    <TextBlock x:Name="Caption" Text="{DynamicResource Text.Structure}" Foreground="#576E8C" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                                 </DockPanel>
                             </Border>
                             <Grid Grid.Row="1" Background="#FAFCFF">
@@ -361,7 +361,7 @@
                             <Border BorderBrush="#DCE4EF" BorderThickness="0,0,0,1" Padding="0,0,0,7">
                                 <DockPanel>
                                     <TextBlock Text="☷" FontSize="20" Foreground="{StaticResource AccentBrush}" Margin="0,0,9,0"/>
-                                    <TextBlock x:Name="CheckTitle" Text="纹波校核" FontSize="18" FontWeight="Bold"/>
+                                    <TextBlock x:Name="CheckTitle" Text="{DynamicResource Text.RippleCheck}" FontSize="18" FontWeight="Bold"/>
                                     <TextBlock x:Name="Status" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
                                 </DockPanel>
                             </Border>

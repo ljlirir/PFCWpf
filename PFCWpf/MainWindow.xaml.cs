@@ -15,24 +15,74 @@ namespace PFCWpf
         private readonly CapacitorView _capacitorView = new();
         private readonly DeviceView _deviceView = new();
         private readonly LossView _lossView = new();
-        private readonly CompareView _compareView = new();
-        private readonly SettingsView _settingsView = new();
+        private readonly SettingsView _settingsView;
+        private readonly SettingsStore settingsStore;
+        private StartPage currentPage;
+        private UserSettings Preferences => _settingsView.Saved;
 
-        public MainWindow()
+        public MainWindow() : this(new SettingsStore()) { }
+
+        internal MainWindow(SettingsStore store)
         {
+            settingsStore = store;
+            _settingsView = new SettingsView(store);
             InitializeComponent();
+            _settingsView.SavedSettings += ApplyPreferences;
+            _settingsView.UpdateAvailable += () =>
+            {
+                if (currentPage != StartPage.Settings) UpdateDot.Visibility = Visibility.Visible;
+            };
             _dashboardView.ConditionsChanged += SyncConditions;
             _dashboardView.ExportReportButton.Click += ExportReport_Click;
             savedScheme = CaptureScheme();
+            ApplyPreferences(Preferences);
             _inductorView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
             _capacitorView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
             _deviceView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
             _lossView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
-            ShowView(_dashboardView, OverviewNavButton);
+            Navigate(Preferences.ResumePage ? store.LastPage() : StartPage.Overview);
+            if (Preferences.CheckUpdates) ContentRendered += CheckAtStartup;
+        }
+
+        private async void CheckAtStartup(object? sender, EventArgs e)
+        {
+            ContentRendered -= CheckAtStartup;
+            if (Preferences.CheckUpdates) await _settingsView.CheckUpdatesAsync();
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            if (Preferences.ResumePage) settingsStore.Remember(currentPage);
+            base.OnClosed(e);
+        }
+
+        private void ApplyPreferences(UserSettings settings)
+        {
+            bool pristine = schemePath == null && !CaptureScheme().HasChangesSince(savedScheme);
+            bool languageChanged = Ui.English != settings.English;
+            Ui.SetLanguage(settings.English);
+            _dashboardView.Defaults = settings.OverviewDefaults;
+            _inductorView.Defaults = settings.InductorDefaults;
+            _capacitorView.Defaults = settings.CapacitorDefaults;
+            if (pristine)
+            {
+                _dashboardView.Apply(_dashboardView.Defaults);
+                _inductorView.Apply(_inductorView.Defaults);
+                _capacitorView.Apply(_capacitorView.Defaults);
+                savedScheme = CaptureScheme();
+            }
+            if (languageChanged)
+            {
+                _dashboardView.RefreshLanguage();
+                _inductorView.RefreshLanguage();
+                _deviceView.RefreshLanguage();
+                SyncConditions(_dashboardView.Conditions);
+            }
+            _settingsView.ShowUpdateState();
         }
 
         private string? schemePath;
-        private string SchemeName => schemePath == null ? "未命名方案" : Path.GetFileNameWithoutExtension(schemePath);
+        private string SchemeName => schemePath == null ? Ui.T("未命名方案", "Untitled") : Path.GetFileNameWithoutExtension(schemePath);
         private DesignScheme savedScheme;
         private bool openingScheme;
 
@@ -44,7 +94,7 @@ namespace PFCWpf
             savedScheme = CaptureScheme();
             schemePath = path;
             foreach (var label in new[] { _dashboardView.Scheme, _inductorView.Scheme, _capacitorView.Scheme,
-                         _deviceView.Scheme, _lossView.Scheme, _compareView.Scheme })
+                         _deviceView.Scheme, _lossView.Scheme })
             {
                 label.Content = SchemeName;
                 label.ToolTip = path;
@@ -54,21 +104,22 @@ namespace PFCWpf
         private void SaveScheme_Executed(object sender, ExecutedRoutedEventArgs e)
         {
             e.Handled = true;
-            SaveScheme();
+            if (currentPage == StartPage.Settings) _settingsView.Save();
+            else SaveScheme();
         }
 
         private bool SaveScheme()
         {
             try
             {
-                var picker = SchemeFolderService.SaveDialog(schemePath);
+                var picker = SchemeFolderService.SaveDialog(schemePath, Preferences.SchemeFolder);
                 if (picker.ShowDialog(this) != true) return false;
                 SaveSchemeTo(picker.FileName);
                 return true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or JsonException)
             {
-                MessageBox.Show(this, ex.Message, "无法保存方案", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, Ui.T("无法保存方案", "Cannot save design"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
         }
@@ -77,7 +128,7 @@ namespace PFCWpf
         {
             if (!string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase) ||
                 string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(path)))
-                throw new ArgumentException("请填写方案名称并使用 .json 扩展名。");
+                throw new ArgumentException(Ui.T("请填写方案名称并使用 .json 扩展名。", "Enter a file name with the .json extension."));
             CaptureScheme().Save(path);
             SetCurrentFile(path);
         }
@@ -87,13 +138,13 @@ namespace PFCWpf
             e.Handled = true;
             try
             {
-                var picker = SchemeFolderService.OpenDialog(schemePath);
+                var picker = SchemeFolderService.OpenDialog(schemePath, Preferences.SchemeFolder);
                 if (picker.ShowDialog(this) != true) return;
                 var next = DesignScheme.Read(picker.FileName);
                 if (CaptureScheme().HasChangesSince(savedScheme))
                 {
-                    var answer = MessageBox.Show(this, $"“{SchemeName}”有未保存的修改。打开其他方案前是否保存？",
-                        "打开方案", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
+                    var answer = MessageBox.Show(this, Ui.T($"“{SchemeName}”有未保存的修改。打开其他方案前是否保存？", $"Save changes to “{SchemeName}” before opening another design?"),
+                        Ui.T("打开方案", "Open design"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
                     if (answer == MessageBoxResult.Cancel) return;
                     if (answer == MessageBoxResult.Yes)
                     {
@@ -106,8 +157,8 @@ namespace PFCWpf
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or JsonException)
             {
-                string message = ex is JsonException ? "文件内容不完整或格式不正确，请选择有效的 PFC 方案文件。" : ex.Message;
-                MessageBox.Show(this, message, "无法打开方案", MessageBoxButton.OK, MessageBoxImage.Warning);
+                string message = ex is JsonException ? Ui.T("文件内容不完整或格式不正确，请选择有效的 PFC 方案文件。", "The file is incomplete or invalid. Choose a PFC design file.") : ex.Message;
+                MessageBox.Show(this, message, Ui.T("无法打开方案", "Cannot open design"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -134,14 +185,14 @@ namespace PFCWpf
             if (PageHost.Content == _lossView) RefreshLosses();
         }
 
-        private PowerLosses CalculateLosses(PfcConditions conditions) =>
+        private PowerLosses CalculateLosses(PfcConditions conditions, bool english = false) =>
             PowerLosses.Calculate(conditions, _deviceView.AppliedHigh, _deviceView.AppliedLine,
-                _inductorView.ReadCore, _inductorView.ReadWinding, _capacitorView.ReadRipple);
+                _inductorView.ReadCore, _inductorView.ReadWinding, _capacitorView.ReadRipple, english);
 
         private void RefreshLosses()
         {
             var conditions = _dashboardView.Conditions;
-            _lossView.Display(conditions, CalculateLosses(conditions));
+            _lossView.Display(conditions, CalculateLosses(conditions, Ui.English));
         }
 
         // Snapshot all editors before the PDF is written on a background thread.
@@ -160,47 +211,48 @@ namespace PFCWpf
                 var report = CaptureReport();
                 var picker = new SaveFileDialog
                 {
-                    Title = "导出 PFC 设计报告", InitialDirectory = SchemeFolderService.DirectoryFor(schemePath),
-                    FileName = $"PFC设计报告-{report.ShortName(75)}-{report.Created:yyyyMMdd-HHmmss}.pdf",
-                    Filter = "PDF 文档 (*.pdf)|*.pdf", DefaultExt = ".pdf", AddExtension = true, OverwritePrompt = true
+                    Title = Ui.T("导出 PFC 设计报告", "Export PFC design report"), InitialDirectory = SchemeFolderService.DirectoryFor(schemePath, Preferences.SchemeFolder),
+                    FileName = Ui.T($"PFC设计报告-{report.ShortName(75)}-{report.Created:yyyyMMdd-HHmmss}.pdf", $"PFC-report-{report.ShortName(75)}-{report.Created:yyyyMMdd-HHmmss}.pdf"),
+                    Filter = Ui.T("PDF 文档 (*.pdf)|*.pdf", "PDF document (*.pdf)|*.pdf"), DefaultExt = ".pdf", AddExtension = true, OverwritePrompt = true
                 };
                 if (picker.ShowDialog(this) != true) return;
                 string path = picker.FileName;
                 if (!string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase))
-                    throw new ArgumentException("请使用 .pdf 扩展名保存报告。");
+                    throw new ArgumentException(Ui.T("请使用 .pdf 扩展名保存报告。", "Save the report with the .pdf extension."));
                 _dashboardView.ExportReportButton.IsEnabled = false;
                 await Task.Run(() => ReportPdf.Save(report, path));
-                MessageBox.Show(this, $"“{report.Scheme}”的设计报告已导出至：\n{path}", "导出报告");
+                MessageBox.Show(this, Ui.T($"“{report.Scheme}”的设计报告已导出至：\n{path}", $"Report for “{report.Scheme}” exported to:\n{path}"), Ui.T("导出报告", "Export report"));
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.GetBaseException().Message, "无法导出 PDF 报告", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.GetBaseException().Message, Ui.T("无法导出 PDF 报告", "Cannot export PDF report"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             finally { _dashboardView.ExportReportButton.IsEnabled = true; }
         }
 
-        private void OverviewNavButton_Click(object sender, RoutedEventArgs e) => ShowView(_dashboardView, OverviewNavButton);
+        private void OverviewNavButton_Click(object sender, RoutedEventArgs e) => Navigate(StartPage.Overview);
+        private void InductorNavButton_Click(object sender, RoutedEventArgs e) => Navigate(StartPage.Inductor);
+        private void CapacitorNavButton_Click(object sender, RoutedEventArgs e) => Navigate(StartPage.Capacitor);
+        private void DeviceNavButton_Click(object sender, RoutedEventArgs e) => Navigate(StartPage.Device);
+        private void LossNavButton_Click(object sender, RoutedEventArgs e) => Navigate(StartPage.Loss);
+        private void SettingsNavButton_Click(object sender, RoutedEventArgs e) => Navigate(StartPage.Settings);
 
-        private void InductorNavButton_Click(object sender, RoutedEventArgs e) => ShowView(_inductorView, InductorNavButton);
-
-        private void CapacitorNavButton_Click(object sender, RoutedEventArgs e) => ShowView(_capacitorView, CapacitorNavButton);
-
-        private void DeviceNavButton_Click(object sender, RoutedEventArgs e) => ShowView(_deviceView, DeviceNavButton);
-
-        private void LossNavButton_Click(object sender, RoutedEventArgs e)
+        private void Navigate(StartPage page)
         {
-            RefreshLosses();
-            ShowView(_lossView, LossNavButton);
-        }
-
-        private void CompareNavButton_Click(object sender, RoutedEventArgs e) => ShowView(_compareView, CompareNavButton);
-
-        private void SettingsNavButton_Click(object sender, RoutedEventArgs e) => ShowView(_settingsView, SettingsNavButton);
-
-        private void ShowView(UserControl view, Button activeButton)
-        {
+            currentPage = page;
+            if (page == StartPage.Loss) RefreshLosses();
+            if (page == StartPage.Settings) UpdateDot.Visibility = Visibility.Collapsed;
+            (UserControl view, Button button) = page switch
+            {
+                StartPage.Inductor => ((UserControl)_inductorView, InductorNavButton),
+                StartPage.Capacitor => ((UserControl)_capacitorView, CapacitorNavButton),
+                StartPage.Device => ((UserControl)_deviceView, DeviceNavButton),
+                StartPage.Loss => ((UserControl)_lossView, LossNavButton),
+                StartPage.Settings => ((UserControl)_settingsView, SettingsNavButton),
+                _ => (_dashboardView, OverviewNavButton)
+            };
             PageHost.Content = view;
-            SetActiveNavigation(activeButton);
+            SetActiveNavigation(button);
         }
 
         private void SetActiveNavigation(Button activeButton)
@@ -212,7 +264,6 @@ namespace PFCWpf
                 CapacitorNavButton,
                 DeviceNavButton,
                 LossNavButton,
-                CompareNavButton,
                 SettingsNavButton
             })
             {

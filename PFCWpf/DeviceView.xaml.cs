@@ -83,6 +83,9 @@ public partial class DeviceView : UserControl
         ShowArm();
     }
 
+    internal void RefreshLanguage() => ShowArm();
+
+    // Keep the original keys in SelectedItem and the scheme even when labels are translated.
     private void ShowArm()
     {
         updating = true;
@@ -96,16 +99,16 @@ public partial class DeviceView : UserControl
         (VoltageUnit.SelectedIndex, CurrentUnit.SelectedIndex) = (a.VoltageUnit, a.CurrentUnit);
         (Voltage.Text, Current.Text, Limit.Text, Characteristic.Text) = (a.Voltage, a.Current, a.Limit, a.Characteristic);
         bool igbt = a.Family == PowerDevice.Igbt;
-        LimitLabel.Text = igbt ? "典型饱和压降上限" : "最大导通电阻";
+        LimitLabel.Text = igbt ? Ui.T("典型饱和压降上限", "Max. typ. VCE(sat)") : Ui.T("最大导通电阻", "Max. RDS(on)");
         LimitUnitText.Text = igbt ? "V" : "mΩ";
-        CharacteristicLabel.Text = High ? "典型栅极电荷上限" : "参考结温";
+        CharacteristicLabel.Text = High ? Ui.T("典型栅极电荷上限", "Max. typ. Qg") : Ui.T("参考结温", "Reference Tj");
         CharacteristicUnitText.Text = High ? "nC" : "°C";
-        ConductColumn.Header = igbt ? "典型饱和压降" : "最大导通电阻";
-        ExtraColumn.Header = High ? "典型栅极电荷" : "工作结温";
+        ConductColumn.Header = igbt ? Ui.T("典型饱和压降", "Typ. VCE(sat)") : Ui.T("最大导通电阻", "Max. RDS(on)");
+        ExtraColumn.Header = High ? Ui.T("典型栅极电荷", "Typ. Qg") : Ui.T("工作结温", "Junction temp.");
         ExtraColumn.Binding = High ? new Binding(nameof(PowerDevice.GateCharge)) { StringFormat = "{0} nC" }
                                    : new Binding(nameof(PowerDevice.JunctionText));
         ExtraColumn.CanUserSort = High;
-        TestConditions.Text = igbt ? "连续电流按壳温 25 °C，压降按额定电流、结温 25 °C" : "连续电流按壳温 25 °C，导通电阻按结温 25 °C";
+        TestConditions.Text = igbt ? Ui.T("连续电流按壳温 25 °C，压降按额定电流、结温 25 °C", "IC at Tc = 25 °C; VCE at rated IC and Tj = 25 °C") : Ui.T("连续电流按壳温 25 °C，导通电阻按结温 25 °C", "ID at Tc = 25 °C; RDS(on) at Tj = 25 °C");
         updating = false;
         Refresh();
     }
@@ -128,14 +131,14 @@ public partial class DeviceView : UserControl
         CandidateGrid.SelectedItem = preview;
         updating = false;
         if (preview != null) CandidateGrid.ScrollIntoView(preview);
-        CandidateCount.Text = $"共 {matches.Length} 款";
-        EmptyMessage.Text = matches.Length > 0 ? "" : error != null ? "请修正筛选条件。" : "没有匹配的器件，请放宽筛选条件或重置。";
-        PreviewEmpty.Text = error != null ? "请检查输入值" : preview == null ? "暂无匹配器件" : "";
+        CandidateCount.Text = Ui.T($"共 {matches.Length} 款", $"{matches.Length} found");
+        EmptyMessage.Text = matches.Length > 0 ? "" : error != null ? Ui.T("请修正筛选条件。", "Check the filter values.") : Ui.T("没有匹配的器件，请放宽筛选条件或重置。", "No matches. Adjust or reset the filters.");
+        PreviewEmpty.Text = error != null ? Ui.T("请检查输入值", "Check values") : preview == null ? Ui.T("暂无匹配器件", "No matches") : "";
         bool excluded = a.Applied != null && !matches.Any(d => d.Model == a.Applied);
         Hint.Foreground = error != null || excluded ? Warning : Muted;
-        Hint.Text = error ?? (excluded ? $"已应用的 {a.Applied} 不在本次筛选结果中。" : supply.Output.HasValue ?
-            $"总览初筛：耐压 ≥ {supply.Output:G8} V。" : "请在总览填写输出电压，当前仅按手动条件筛选。");
-        Hint.ToolTip = "以设计总览的输出电压为耐压下限，手动设置更高时取较大值。";
+        Hint.Text = error ?? (excluded ? Ui.T($"已应用的 {a.Applied} 不在本次筛选结果中。", $"Applied device {a.Applied} is outside these filters.") : supply.Output.HasValue ?
+            Ui.T($"总览初筛：耐压 ≥ {supply.Output:G8} V。", $"Overview: voltage rating ≥ {supply.Output:G8} V.") : Ui.T("请在总览填写输出电压，当前仅按手动条件筛选。", "Manual filters only. Enter output voltage in Overview."));
+        Hint.ToolTip = Ui.T("以设计总览的输出电压为耐压下限，手动设置更高时取较大值。", "Minimum rating uses the higher of output voltage and the manual limit.");
         ShowPreview();
     }
 
@@ -150,9 +153,9 @@ public partial class DeviceView : UserControl
     {
         var device = PowerDevice.Find(model);
         var invalid = device != null && device.Volts < OutputVoltage;
-        label.Text = invalid ? $"{model} · 需重选" : model ?? "未应用";
+        label.Text = invalid ? Ui.T($"{model} · 需重选", $"{model} · Reselect") : model ?? Ui.T("未应用", "None");
         label.Foreground = invalid ? Warning : model == null ? Muted : (Brush)FindResource("AccentBrush");
-        label.ToolTip = invalid ? "已选器件不满足总览初筛下限，请重新选择。" : model;
+        label.ToolTip = invalid ? Ui.T("已选器件不满足总览初筛下限，请重新选择。", "Select a device that meets the minimum voltage rating.") : model;
     }
 
     private void ShowPreview()
@@ -163,32 +166,32 @@ public partial class DeviceView : UserControl
         PreviewPanel.Visibility = d == null ? Visibility.Collapsed : Visibility.Visible;
         DataSheet.Visibility = d == null ? Visibility.Collapsed : Visibility.Visible;
         ApplyButton.IsEnabled = d != null;
-        ApplyButton.Content = d != null && d.Model == Arm.Applied ? "取消应用" : "应用所选器件";
+        ApplyButton.Content = d != null && d.Model == Arm.Applied ? Ui.T("取消应用", "Remove device") : Ui.T("应用所选器件", "Apply device");
         if (d == null)
         {
-            if (CandidateGrid.Items.Count > 0) PreviewEmpty.Text = "请在下方选择器件";
+            if (CandidateGrid.Items.Count > 0) PreviewEmpty.Text = Ui.T("请在下方选择器件", "Select a device below");
             return;
         }
         PreviewEmpty.Text = "";
         PreviewModel.Text = d.Model;
-        DetailType.Text = $"英飞凌  ·  {d.Family}";
+        DetailType.Text = Ui.T($"英飞凌  ·  {d.Family}", $"Infineon  ·  {Ui.DeviceLabel(d.Family)}");
         DetailVoltage.Text = $"{d.Volts} V";
         DetailCurrent.Text = $"{d.Amps} A";
-        CurrentDescription.Text = d.CurrentNote == null ? "连续电流" : "连续电流 · 表 2";
+        CurrentDescription.Text = d.CurrentNote == null ? Ui.T("连续电流", "DC current") : Ui.T("连续电流 · 表 2", "DC (Table 2)");
         CurrentDescription.ToolTip = DetailCurrent.ToolTip = d.CurrentNote;
-        DetailConductLabel.Text = d.ConductionName;
+        DetailConductLabel.Text = (string)ConductColumn.Header;
         DetailConduct.Text = d.ConductionText;
-        DetailExtraLabel.Text = High ? "典型栅极电荷" : "工作结温";
+        DetailExtraLabel.Text = High ? Ui.T("典型栅极电荷", "Typ. Qg") : Ui.T("工作结温", "Tj range");
         DetailExtra.Text = High ? $"{d.GateCharge} nC" : d.JunctionText;
-        PackageCaption.Text = $"{d.Package} 示意图";
+        PackageCaption.Text = Ui.T($"{d.Package} 示意图", $"{d.Package} outline");
         Sketch.Source = PackageSketch.Draw(d);
-        DataSheet.ToolTip = $"查看英飞凌 {d.Model} 原厂资料";
+        DataSheet.ToolTip = Ui.T($"查看英飞凌 {d.Model} 原厂资料", $"View Infineon {d.Model} datasheet");
         DetailConduct.ToolTip = d.Family switch
         {
-            PowerDevice.Sic => "栅源电压 18 V，结温 25 °C 下的最大导通电阻",
-            PowerDevice.Si => "栅源电压 10 V，结温 25 °C 下的最大导通电阻",
-            PowerDevice.Igbt => "栅射电压 15 V，额定集电极电流，结温 25 °C 下的典型值",
-            _ => "各型号在原厂规定的栅极电流和结温 25 °C 下的最大导通电阻"
+            PowerDevice.Sic => Ui.T("栅源电压 18 V，结温 25 °C 下的最大导通电阻", "Maximum RDS(on) at VGS = 18 V and Tj = 25 °C"),
+            PowerDevice.Si => Ui.T("栅源电压 10 V，结温 25 °C 下的最大导通电阻", "Maximum RDS(on) at VGS = 10 V and Tj = 25 °C"),
+            PowerDevice.Igbt => Ui.T("栅射电压 15 V，额定集电极电流，结温 25 °C 下的典型值", "Typical value at VGE = 15 V, rated IC and Tj = 25 °C"),
+            _ => Ui.T("各型号在原厂规定的栅极电流和结温 25 °C 下的最大导通电阻", "Maximum on-resistance at the specified gate current and Tj = 25 °C")
         };
     }
 
@@ -209,6 +212,6 @@ public partial class DeviceView : UserControl
     {
         if (CandidateGrid.SelectedItem is not PowerDevice d) return;
         try { Process.Start(new ProcessStartInfo(d.Source) { UseShellExecute = true }); }
-        catch (Win32Exception ex) { MessageBox.Show(ex.Message, "无法打开原厂资料"); }
+        catch (Win32Exception ex) { MessageBox.Show(ex.Message, Ui.T("无法打开原厂资料", "Cannot open datasheet")); }
     }
 }

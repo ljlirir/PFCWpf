@@ -10,6 +10,8 @@ public partial class DashboardView : UserControl
     internal sealed record Inputs(string Power = "", string Input = "", string Grid = "", string Output = "",
         string Switching = "", string Efficiency = "", string Factor = "", int Mode = 0, int PowerUnit = 0,
         int InputUnit = 0, int GridUnit = 0, int OutputUnit = 0, int SwitchingUnit = 0, int EfficiencyUnit = 0);
+    internal Inputs Defaults { get; set; } = new();
+    internal void RefreshLanguage() => Recalculate();
     private bool updating;
     internal PfcConditions Conditions { get; private set; } = PfcConditions.Empty;
     internal event Action<PfcConditions>? ConditionsChanged;
@@ -58,26 +60,26 @@ public partial class DashboardView : UserControl
                 double converted = value * scale;
                 if (converted > 0 && converted >= min && converted <= max) return converted;
             }
-            issue ??= $"请检查{name}的数值和单位。";
+            issue ??= Ui.T($"请检查{name}的数值和单位。", $"Check the value and unit for {name}.");
             return null;
         }
         static double Scale(int unit, double first, double second) =>
             unit switch { 0 => first, 1 => second, _ => double.NaN };
 
         var c = new PfcConditions(
-            Input: Read(d.Input, "输入电压", Scale(d.InputUnit, 1, 1000), 1, 10000),
-            Output: Read(d.Output, "输出电压", Scale(d.OutputUnit, 1, 1000), 1, 20000),
-            Hz: Read(d.Grid, "电网频率", Scale(d.GridUnit, 1, 1000), 1, 1000),
-            KHz: Read(d.Switching, "开关频率", Scale(d.SwitchingUnit, 1, .001), .01, 1e5),
-            Watts: Read(d.Power, "额定输出功率", Scale(d.PowerUnit, 1000, 1), .01, 1e8),
-            Efficiency: Read(d.Efficiency, "目标效率", Scale(d.EfficiencyUnit, .01, 1), 0, 1),
-            PowerFactor: Read(d.Factor, "目标功率因数", 1, 0, 1),
+            Input: Read(d.Input, Ui.T("输入电压", "input voltage"), Scale(d.InputUnit, 1, 1000), 1, 10000),
+            Output: Read(d.Output, Ui.T("输出电压", "output voltage"), Scale(d.OutputUnit, 1, 1000), 1, 20000),
+            Hz: Read(d.Grid, Ui.T("电网频率", "line frequency"), Scale(d.GridUnit, 1, 1000), 1, 1000),
+            KHz: Read(d.Switching, Ui.T("开关频率", "switching frequency"), Scale(d.SwitchingUnit, 1, .001), .01, 1e5),
+            Watts: Read(d.Power, Ui.T("额定输出功率", "rated output power"), Scale(d.PowerUnit, 1000, 1), .01, 1e8),
+            Efficiency: Read(d.Efficiency, Ui.T("目标效率", "target efficiency"), Scale(d.EfficiencyUnit, .01, 1), 0, 1),
+            PowerFactor: Read(d.Factor, Ui.T("目标功率因数", "power factor"), 1, 0, 1),
             Mode: d.Mode switch { 0 => "CCM", 1 => "DCM", 2 => "CRM", _ => "" });
-        if (c.Mode == "") issue ??= "请选择工作模式。";
+        if (c.Mode == "") issue ??= Ui.T("请选择工作模式。", "Select an operating mode.");
         if (c.Input.HasValue && c.Output.HasValue) issue ??= c.VoltageError;
         if (c.Watts.HasValue && c.Efficiency.HasValue && (c.InputWatts == null ||
             (c.Input.HasValue && c.PowerFactor.HasValue && c.InputRms == null)))
-            issue ??= "功率或电流超出计算范围，请检查总览参数。";
+            issue ??= Ui.T("功率或电流超出计算范围，请检查总览参数。", "Power or current is out of range. Check the inputs.");
         error = issue;
         return c;
     }
@@ -100,9 +102,9 @@ public partial class DashboardView : UserControl
         LossResultText.Text = Result(next.LossWatts);
         bool ready = next.ConditionError == null;
         CalculationStatusIcon.Text = error != null ? "!" : ready ? "✓" : "○";
-        CalculationStatusText.Text = error != null ? "请检查参数" : ready ? $"工况已同步 · {next.Mode}" : "工况待填写";
+        CalculationStatusText.Text = error != null ? Ui.T("请检查参数", "Check inputs") : ready ? Ui.T($"工况已同步 · {next.Mode}", $"Synced · {next.Mode}") : Ui.T("工况待填写", "Awaiting inputs");
         CalculationStatusText.ToolTip = error ?? next.ConditionError ??
-            "工况已同步至电感、电容和器件页。补充额定输出功率、效率和功率因数后可显示全部结果。";
+            Ui.T("工况已同步至电感、电容和器件页。补充额定输出功率、效率和功率因数后可显示全部结果。", "Operating point synced. Enter rated power, efficiency and power factor for all results.");
         CalculationStatusIcon.Foreground = CalculationStatusText.Foreground = error != null ? Brushes.DarkOrange : ready ? Ready : Pending;
         if (next != Conditions)
         {
@@ -110,11 +112,11 @@ public partial class DashboardView : UserControl
             ConditionsChanged?.Invoke(next);
         }
         if (validate && (error ?? next.ConditionError) is string message)
-            MessageBox.Show(message, "请检查总览参数", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(message, Ui.T("请检查总览参数", "Check inputs"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void CalculateButton_Click(object sender, RoutedEventArgs e) => Recalculate(true);
-    private void ResetParametersButton_Click(object sender, RoutedEventArgs e) => Apply(new());
+    private void ResetParametersButton_Click(object sender, RoutedEventArgs e) => Apply(Defaults);
 
     internal PfcConditions ReportConditions() => CheckedOverview(Capture());
 }

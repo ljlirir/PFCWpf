@@ -14,6 +14,7 @@ public partial class CapacitorView : UserControl
         string Rated = "", string Rating = "", string Tolerance = "", string Reserve = "");
     internal static readonly Design Default = new();
     private readonly (string Name, TextBox[] Fields)[] sections;
+    internal Design Defaults { get; set; } = Default;
     private bool updating;
     private PfcConditions supply = PfcConditions.Empty;
     private int Page => RippleTab.IsChecked == true ? 1 : SelectionTab.IsChecked == true ? 2 : 0;
@@ -21,7 +22,7 @@ public partial class CapacitorView : UserControl
     private static readonly Brush Muted = new SolidColorBrush(Color.FromRgb(82, 103, 132));
     private static readonly Brush Good = new SolidColorBrush(Color.FromRgb(0, 134, 80));
     private static readonly Brush Warn = new SolidColorBrush(Color.FromRgb(185, 78, 12));
-    private static readonly double[] Volts = [1, .001], Seconds = [.001, 1], FloorVolts = [1, 1000], Farads = [1e-6, 1e-3, 1e-9];
+    private static readonly double[] Volts = [1, .001], Seconds = [.001, 1], FloorVolts = [1, 1000], Farads = [1e-6, 1e-3, 1e-9, 1];
 
     public CapacitorView()
     {
@@ -61,20 +62,20 @@ public partial class CapacitorView : UserControl
         string name = System.Windows.Automation.AutomationProperties.GetName(field);
         string tab = field == Rated || field == Rating || field == Tolerance || field == Reserve ? "电容选型" :
             field == High || field == LowEsr || field == HighEsr ? "纹波分析" : field.IsDescendantOf(CapacityForm) ? "电容量计算" : "当前工况";
-        if (string.IsNullOrWhiteSpace(field.Text)) throw new ArgumentException($"请在电容设计的{tab}中填写{name}。");
-        throw new ArgumentException($"请检查{tab}中的“{name}”，需输入{(zero ? "非负数" : "正数")}，上限为 {max:G}。");
+        if (string.IsNullOrWhiteSpace(field.Text)) throw new ArgumentException(Ui.T($"请在电容设计的{tab}中填写{name}。", $"Capacitor, {Ui.Section(tab)}: enter {name}."));
+        throw new ArgumentException(Ui.T($"请检查{tab}中的“{name}”，需输入{(zero ? "非负数" : "正数")}，上限为 {max:G}。", $"{Ui.Section(tab)}: {name} must be {(zero ? "non-negative" : "positive")} and at most {max:G}."));
     }
 
     private string? ConditionError => supply.VoltageError ?? supply.LineError ??
-        (supply.Watts == null ? "请在设计总览填写额定输出功率，用于计算电容量和纹波。" :
-        Auto.IsChecked == true && supply.Mode != "CCM" ? $"当前为 {supply.Mode}，请在纹波分析中手动输入高频电流。" : null);
+        (supply.Watts == null ? Ui.T("请在设计总览填写额定输出功率，用于计算电容量和纹波。", "Enter rated output power in Overview to calculate capacitance and ripple.") :
+        Auto.IsChecked == true && supply.Mode != "CCM" ? Ui.T($"当前为 {supply.Mode}，请在纹波分析中手动输入高频电流。", $"For {supply.Mode}, enter HF current manually under Ripple.") : null);
 
     internal CapacitorRipple ReadRipple()
     {
         if (ConditionError is string error) throw new ArgumentException(error);
         var bus = new BusConditions(supply.Input!.Value, supply.Output!.Value, supply.Hz!.Value, supply.Watts!.Value);
         double count = Read(CountBox, 999);
-        if (count != Math.Floor(count)) throw new ArgumentException("电容量计算页的并联数量须为 1 至 999 的整数。");
+        if (count != Math.Floor(count)) throw new ArgumentException(Ui.T("电容量计算页的并联数量须为 1 至 999 的整数。", "Parallel count must be an integer from 1 to 999."));
         return new(bus, (int)count, Read(LowEsr, 1e6, true) / 1000, Read(HighEsr, 1e6, true) / 1000,
             Auto.IsChecked == true ? null : Read(High, 1e7, true));
     }
@@ -84,11 +85,11 @@ public partial class CapacitorView : UserControl
         var ripple = ReadRipple();
         var bus = ripple.Bus;
         double floor = Read(Minimum) * FloorVolts[MinimumUnit.SelectedIndex];
-        if (floor >= bus.Output) throw new ArgumentException("电容量计算页的最低母线电压须低于输出电压。");
+        if (floor >= bus.Output) throw new ArgumentException(Ui.T("电容量计算页的最低母线电压须低于输出电压。", "Minimum bus voltage must be below output voltage."));
         double limit = Read(Limit) * Volts[LimitUnit.SelectedIndex];
-        if (limit >= 2 * bus.Output) throw new ArgumentException("电容量计算页的允许纹波峰峰值应小于输出电压的两倍。");
+        if (limit >= 2 * bus.Output) throw new ArgumentException(Ui.T("电容量计算页的允许纹波峰峰值应小于输出电压的两倍。", "Peak-to-peak ripple must be below twice the output voltage."));
         double c = Read(Cap, 1e13) * Farads[CapUnit.SelectedIndex];
-        if (c is < 1e-10 or > 100) throw new ArgumentException("电容量计算页的单只电容量应在 0.1 nF 到 100 F 之间。");
+        if (c is < 1e-10 or > 100) throw new ArgumentException(Ui.T("电容量计算页的单只电容量应在 0.1 nF 到 100 F 之间。", "Capacitance per part must be between 0.1 nF and 100 F."));
         return new(ripple, limit, Read(Hold) * Seconds[HoldUnit.SelectedIndex], floor, c,
             Read(Tolerance, 99.99, true) / 100, Read(Rated), Read(Reserve, 99.99, true) / 100, Read(Rating));
     }
@@ -120,7 +121,7 @@ public partial class CapacitorView : UserControl
             foreach (var field in fields)
             {
                 if (!field.IsReadOnly && string.IsNullOrWhiteSpace(field.Text))
-                    return $"请在“{name}”中填写{System.Windows.Automation.AutomationProperties.GetName(field)}。";
+                    return Ui.T($"请在“{name}”中填写{System.Windows.Automation.AutomationProperties.GetName(field)}。", $"{Ui.Section(name)}: enter {System.Windows.Automation.AutomationProperties.GetName(field)}.");
             }
         }
         return null;
@@ -141,9 +142,9 @@ public partial class CapacitorView : UserControl
             High.Foreground = High.IsReadOnly ? Blue : Foreground;
             (PreviewTitle.Text, Caption.Text, CheckTitle.Text) = page switch
             {
-                1 => (Voltage.IsChecked == true ? "母线电压波形" : "低频电流波形", PfcConditions.Value(2 * supply.Hz, "Hz"), "纹波校核"),
-                2 => ("电容组预览", "并联示意", "选型校核"),
-                _ => ("电容预览", "外观示例", "容量校核")
+                1 => (Voltage.IsChecked == true ? Ui.T("母线电压波形", "Bus voltage") : Ui.T("低频电流波形", "LF current"), PfcConditions.Value(2 * supply.Hz, "Hz"), Ui.T("纹波校核", "Ripple check")),
+                2 => (Ui.T("电容组预览", "Capacitor bank"), Ui.T("并联示意", "Parallel"), Ui.T("选型校核", "Selection check")),
+                _ => (Ui.T("电容预览", "Capacitor"), Ui.T("外观示例", "Example"), Ui.T("容量校核", "Capacity check"))
             };
             Rows.Children.Clear();
             Sketch.Children.Clear();
@@ -151,50 +152,50 @@ public partial class CapacitorView : UserControl
             ErrorText.Foreground = Warn;
             if (!validate && MissingInput() is string hint)
             {
-                Status.Text = "未计算";
+                Status.Text = Ui.T("未计算", "Pending");
                 Status.Foreground = Muted;
-                Metric.Text = page switch { 1 => "总纹波电流", 2 => "建议并联数量", _ => "所需有效容量" };
+                Metric.Text = Ui.Metric(page switch { 1 => "总纹波电流", 2 => "建议并联数量", _ => "所需有效容量" });
                 Result.Text = "—";
                 ErrorText.Foreground = Muted;
                 ErrorText.Text = hint;
-                if (page > 0) Label("等待输入参数", 210, 106, Muted);
+                if (page > 0) Label(Ui.T("等待输入参数", "Awaiting inputs"), 210, 106, Muted);
                 if (High.IsReadOnly) High.Clear();
                 Match.IsEnabled = false;
-                Match.Content = "应用建议并联数量";
+                Match.Content = Ui.T("应用建议并联数量", "Use suggested count");
                 return;
             }
             var b = Calculate();
             if (High.IsReadOnly) High.Text = b.HighRms.ToString("0.####");
             Match.IsEnabled = b.Recommended.HasValue;
-            Match.Content = b.Recommended is int n ? $"应用建议数量（{n} 只并联）" : "请调整单只规格";
+            Match.Content = b.Recommended is int n ? Ui.T($"应用建议数量（{n} 只并联）", $"Use {n} in parallel") : Ui.T("请调整单只规格", "Adjust part ratings");
             if (page == 1) DrawWave(b);
             if (page == 2) DrawBank(b);
             var check = Inspect(b, page);
-            Metric.Text = check.Metric;
-            Result.Text = check.Value;
-            Status.Text = check.Problem == "" ? "✓  满足要求" : "!  " + check.Problem;
+            Metric.Text = Ui.Metric(check.Metric);
+            Result.Text = Ui.Metric(check.Value);
+            Status.Text = check.Problem == "" ? Ui.T("✓  满足要求", "✓  Pass") : "!  " + Ui.Metric(check.Problem);
             Status.Foreground = check.Problem == "" ? Good : Warn;
             foreach (var (label, value, ok) in check.Lines)
             {
                 var row = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
-                row.Children.Add(new TextBlock { Text = label, Foreground = Muted, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
+                row.Children.Add(new TextBlock { Text = Ui.Metric(label), Foreground = Muted, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
                 row.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Right,
-                    Child = new TextBlock { Text = value, Foreground = ok ? Foreground : Warn, FontWeight = FontWeights.SemiBold, FontSize = 14 } });
+                    Child = new TextBlock { Text = Ui.Metric(value), Foreground = ok ? Foreground : Warn, FontWeight = FontWeights.SemiBold, FontSize = 14 } });
                 Rows.Children.Add(new Border { Child = row, BorderBrush = (Brush)FindResource("BorderBrushLight"),
                     BorderThickness = new Thickness(0, Rows.Children.Count == 0 ? 0 : 1, 0, 0) });
             }
         }
         catch (ArgumentException ex)
         {
-            Metric.Text = "计算结果";
+            Metric.Text = Ui.T("计算结果", "Results");
             Result.Text = "—";
-            Status.Text = "待完善";
+            Status.Text = Ui.T("待完善", "Incomplete");
             Status.Foreground = Warn;
             ErrorText.Text = ex.Message;
             Match.IsEnabled = false;
-            Match.Content = "请检查设计参数";
+            Match.Content = Ui.T("请检查设计参数", "Check design inputs");
             if (High.IsReadOnly) High.Text = "";
-            if (Page > 0) Label("请检查设计参数", 210, 106, Muted);
+            if (Page > 0) Label(Ui.T("请检查设计参数", "Check design inputs"), 210, 106, Muted);
         }
         finally { updating = false; }
     }
@@ -224,7 +225,7 @@ public partial class CapacitorView : UserControl
         double duration = 1000 / b.Bus.Hz;
         var grid = (Brush)FindResource("BorderBrushLight");
         Label(voltage ? "V" : "A", 32, 14, Muted);
-        Label(voltage ? $"峰峰值  {b.Ripple:G5} V" : $"有效值  {b.LowRms:G5} A", 226, 14, Blue, 14);
+        Label(voltage ? Ui.T($"峰峰值  {b.Ripple:G5} V", $"Peak-to-peak  {b.Ripple:G5} V") : Ui.T($"有效值  {b.LowRms:G5} A", $"RMS  {b.LowRms:G5} A"), 226, 14, Blue, 14);
         for (int k = 0; k <= 4; k++)
         {
             double x = 68 + 80 * k, y = 40 + 34 * k;
@@ -270,11 +271,11 @@ public partial class CapacitorView : UserControl
                 Canvas.SetLeft(dot, x - 3.5); Canvas.SetTop(dot, y - 3.5); Sketch.Children.Add(dot);
             }
         }
-        Label($"单只纹波电流  {b.PerPart:G4} A", 210, 189, b.CurrentOk ? Blue : Warn, 15);
+        Label(Ui.T($"单只纹波电流  {b.PerPart:G4} A", $"Ripple per part  {b.PerPart:G4} A"), 210, 189, b.CurrentOk ? Blue : Warn, 15);
     }
 
     private void Calculate_Click(object sender, RoutedEventArgs e) => Refresh(validate: true);
-    private void Reset_Click(object sender, RoutedEventArgs e) => Apply(Default, Page);
+    private void Reset_Click(object sender, RoutedEventArgs e) => Apply(Defaults, Page);
 
     internal void SetConditions(PfcConditions conditions)
     {

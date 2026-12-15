@@ -5,25 +5,30 @@ namespace PFCWpf;
 
 internal static class SchemeFolderService
 {
-    private const string Filter = "PFC 设计方案 (*.json)|*.json";
+    private static string Filter => Ui.T("PFC 设计方案 (*.json)|*.json", "PFC designs (*.json)|*.json");
+    internal static string DefaultFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PFC Design");
 
-    internal static string DirectoryFor(string? path)
+    internal static string DirectoryFor(string? path, string preferred = "")
     {
-        string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        string folder = Path.GetDirectoryName(path) ?? Path.Combine(documents, "PFC Design");
-        return Directory.Exists(folder) ? folder : documents;
+        if (Path.GetDirectoryName(path) is string current && Directory.Exists(current)) return current;
+        if (Path.IsPathFullyQualified(preferred) && Directory.Exists(preferred)) return preferred;
+        try { return Directory.CreateDirectory(DefaultFolder).FullName; }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        }
     }
 
-    internal static SaveFileDialog SaveDialog(string? path) => new()
+    internal static SaveFileDialog SaveDialog(string? path, string preferred = "") => new()
     {
-        Title = "保存方案", Filter = Filter, DefaultExt = ".json", AddExtension = true,
-        FileName = Path.GetFileName(path) ?? "未命名方案.json", OverwritePrompt = true,
-        InitialDirectory = DirectoryFor(path)
+        Title = Ui.T("保存方案", "Save design"), Filter = Filter, DefaultExt = ".json", AddExtension = true,
+        FileName = Path.GetFileName(path) ?? Ui.T("未命名方案.json", "Untitled.json"), OverwritePrompt = true,
+        InitialDirectory = DirectoryFor(path, preferred)
     };
 
-    internal static OpenFileDialog OpenDialog(string? path) => new()
+    internal static OpenFileDialog OpenDialog(string? path, string preferred = "") => new()
     {
-        Title = "打开方案文件", Filter = Filter, DefaultExt = ".json", CheckFileExists = true,
-        InitialDirectory = DirectoryFor(path)
+        Title = Ui.T("打开方案文件", "Open design"), Filter = Filter, DefaultExt = ".json", CheckFileExists = true,
+        InitialDirectory = DirectoryFor(path, preferred)
     };
 }

@@ -22,6 +22,7 @@ public partial class InductorView : UserControl
         "", "", "", "", "", "", "", "", "");
     private readonly (string Name, TextBox[] Fields)[] sections;
     private PfcConditions supply = PfcConditions.Empty;
+    internal Design Defaults { get; set; } = Default;
     private bool updating;
     private int Page => CoreTab.IsChecked == true ? 1 : WireTab.IsChecked == true ? 2 : 0;
     private Ring SelectedRing => Rings[Core.SelectedIndex];
@@ -35,7 +36,7 @@ public partial class InductorView : UserControl
     public InductorView()
     {
         InitializeComponent();
-        Method.ItemsSource = new[] { "按纹波电流计算", "按电感量反算纹波" };
+        RefreshLanguage();
         Core.ItemsSource = Rings.Select(r => $"{r.Code}  Φ{r.OD:g} mm");
         foreach (var tab in new[] { RippleTab, CoreTab, WireTab })
             tab.Checked += (_, _) => { Fields.ScrollToTop(); Refresh(); };
@@ -51,6 +52,15 @@ public partial class InductorView : UserControl
         LimitUnit.SelectionChanged += (_, e) => ChangeUnit(Limit, e, IScale, [1, .001]);
         LUnit.SelectionChanged += (_, e) => ChangeUnit(L, e, LScale, [1, 1000, 1e6]);
         Apply(Default);
+    }
+
+    internal void RefreshLanguage()
+    {
+        int index = Method.SelectedIndex;
+        updating = true;
+        Method.ItemsSource = Ui.English ? new[] { "Find L from ripple", "Find ripple from L" } : new[] { "按纹波电流计算", "按电感量反算纹波" };
+        Method.SelectedIndex = index;
+        updating = false;
     }
 
     private void ChangeUnit(TextBox field, SelectionChangedEventArgs e, double scale, double[] factors)
@@ -70,8 +80,8 @@ public partial class InductorView : UserControl
         if (!TryNumber(field.Text, out double v) || v > max || v < 1e-9 || (integer && v != Math.Floor(v)))
         {
             string label = System.Windows.Automation.AutomationProperties.GetName(field);
-            if (string.IsNullOrWhiteSpace(field.Text)) throw new ArgumentException($"请在电感设计中填写{label}。");
-            throw new ArgumentException($"{label}应为不超过 {max:g} 的正{(integer ? "整数" : "数")}。");
+            if (string.IsNullOrWhiteSpace(field.Text)) throw new ArgumentException(Ui.T($"请在电感设计中填写{label}。", $"Inductor: enter {label}."));
+            throw new ArgumentException(Ui.T($"{label}应为不超过 {max:g} 的正{(integer ? "整数" : "数")}。", $"{label} must be a positive {(integer ? "integer" : "number")} up to {max:g}."));
         }
         return v;
     }
@@ -85,8 +95,8 @@ public partial class InductorView : UserControl
 
     private record Check(string Metric, string Value, string Problem, params (string Label, string Value)[] Rows);
     private string? ConditionError => supply.VoltageError ?? supply.SwitchingError ??
-        (supply.Mode != "CCM" ? $"当前为 {supply.Mode}，电感计算仅支持 CCM。请在设计总览切换模式。" : null);
-    private const string NeedCurrent = "请在电感量计算页填写输入电流，或在总览补充功率、效率和功率因数。";
+        (supply.Mode != "CCM" ? Ui.T($"当前为 {supply.Mode}，电感计算仅支持 CCM。请在设计总览切换模式。", $"{supply.Mode} selected. Switch to CCM in Overview to calculate inductance.") : null);
+    private static string NeedCurrent => Ui.T("请在电感量计算页填写输入电流，或在总览补充功率、效率和功率因数。", "Enter input current under Inductance or power, efficiency and power factor in Overview.");
     private double InputCurrent() => string.IsNullOrWhiteSpace(Rms.Text)
         ? supply.InputRms ?? throw new ArgumentException(NeedCurrent) : Read(Rms);
 
@@ -102,7 +112,7 @@ public partial class InductorView : UserControl
     private double SelectedInductance(double voltTime)
     {
         double selected = Auto.IsChecked == true ? Recommend(voltTime / (Read(Limit) * IScale)) : Read(L) * LScale;
-        if (selected is < .001 or > 1e6) throw new ArgumentException("请将电感量调整至 0.001 μH 至 1 H 范围内。");
+        if (selected is < .001 or > 1e6) throw new ArgumentException(Ui.T("请将电感量调整至 0.001 μH 至 1 H 范围内。", "Inductance must be between 0.001 μH and 1 H."));
         return selected;
     }
 
@@ -112,7 +122,7 @@ public partial class InductorView : UserControl
         double count = Read(StackCount, 20, true);
         double effectiveAl = Read(Al) * count * Read(Retention, 100) / 100;
         double turns = Math.Ceiling(Math.Sqrt(selected * 1000 / effectiveAl));
-        if (turns > 1e6) throw new ArgumentException("匝数过大，请检查电感系数与保留率。");
+        if (turns > 1e6) throw new ArgumentException(Ui.T("匝数过大，请检查电感系数与保留率。", "Too many turns. Check AL and retention."));
         return new(ring.Code, count, turns, effectiveAl * turns * turns / 1000,
             ring.Ae * count, ring.VolumeCm3 * count, ring.OD - ring.ID + 2 * ring.Height * count);
     }
@@ -122,7 +132,7 @@ public partial class InductorView : UserControl
     private (double Area, double Coated, int Strands) ReadWire()
     {
         double bare = Read(Bare, 20), coated = Read(Coated, 20);
-        if (coated < bare) throw new ArgumentException("单股含漆外径不能小于裸铜直径。");
+        if (coated < bare) throw new ArgumentException(Ui.T("单股含漆外径不能小于裸铜直径。", "Coated diameter cannot be less than bare diameter."));
         int strands = (int)Read(Strands, 10000, true);
         return (Math.PI * bare * bare * strands / 4, coated, strands);
     }
@@ -175,7 +185,7 @@ public partial class InductorView : UserControl
             foreach (var field in fields)
             {
                 if (!field.IsReadOnly && string.IsNullOrWhiteSpace(field.Text))
-                    return $"请在“{name}”中填写{System.Windows.Automation.AutomationProperties.GetName(field)}。";
+                    return Ui.T($"请在“{name}”中填写{System.Windows.Automation.AutomationProperties.GetName(field)}。", $"{Ui.Section(name)}: enter {System.Windows.Automation.AutomationProperties.GetName(field)}.");
             }
         }
         return null;
@@ -193,16 +203,16 @@ public partial class InductorView : UserControl
             WireForm.Visibility = page == 2 ? Visibility.Visible : Visibility.Collapsed;
             Diagram.Visibility = page == 0 ? Visibility.Collapsed : Visibility.Visible;
             OverviewRms.Text = string.IsNullOrWhiteSpace(Rms.Text) && supply.InputRms is double current
-                ? $"{current:F2}（总览）" : "";
+                ? Ui.T($"{current:F2}（总览）", $"{current:F2} (auto)") : "";
             Auto.IsEnabled = Method.SelectedIndex == 0;
             Auto.Opacity = Auto.IsEnabled ? 1 : .47;
             L.IsReadOnly = Auto.IsChecked == true;
             L.Foreground = L.IsReadOnly ? Blue : Foreground;
             (PreviewTitle.Text, Caption.Text, CheckTitle.Text) = page switch
             {
-                1 => ("磁芯尺寸", "Kool Mµ  ·  μᵣ = 60", "磁密校核"),
-                2 => ("绕组截面", "漆包圆铜线", "绕组校核"),
-                _ => ("电感预览", "结构示意", "纹波校核")
+                1 => (Ui.T("磁芯尺寸", "Core dimensions"), "Kool Mµ  ·  μᵣ = 60", Ui.T("磁密校核", "Flux check")),
+                2 => (Ui.T("绕组截面", "Cross-section"), Ui.T("漆包圆铜线", "Round magnet wire"), Ui.T("绕组校核", "Winding check")),
+                _ => (Ui.T("电感预览", "Inductor"), Ui.T("结构示意", "Illustration"), Ui.T("纹波校核", "Ripple check"))
             };
             Rows.Children.Clear();
             Sketch.Children.Clear();
@@ -210,48 +220,48 @@ public partial class InductorView : UserControl
             ErrorText.Foreground = Warn;
             if (!validate && MissingInput() is string hint)
             {
-                Status.Text = "未计算";
+                Status.Text = Ui.T("未计算", "Pending");
                 Status.Foreground = Muted;
-                Metric.Text = page switch { 1 => "建议绕制匝数", 2 => "总铜截面积", _ => Method.SelectedIndex == 1 ? "最大纹波峰峰值" : "最小电感量" };
+                Metric.Text = Ui.Metric(page switch { 1 => "建议绕制匝数", 2 => "总铜截面积", _ => Method.SelectedIndex == 1 ? "最大纹波峰峰值" : "最小电感量" });
                 Result.Text = "—";
                 ErrorText.Foreground = Muted;
                 ErrorText.Text = hint;
-                if (page > 0) Label("等待输入参数", 210, 106, Muted);
+                if (page > 0) Label(Ui.T("等待输入参数", "Awaiting inputs"), 210, 106, Muted);
                 if (L.IsReadOnly) L.Clear();
                 return;
             }
             var check = Calculate(page, updateSelection: true);
             if (page == 1) DrawCore();
             if (page == 2) DrawWires();
-            Metric.Text = check.Metric;
-            Result.Text = check.Value;
-            Status.Text = check.Problem == "" ? "✓  满足要求" : "!  " + check.Problem;
+            Metric.Text = Ui.Metric(check.Metric);
+            Result.Text = Ui.Metric(check.Value);
+            Status.Text = check.Problem == "" ? Ui.T("✓  满足要求", "✓  Pass") : "!  " + Ui.Metric(check.Problem);
             Status.Foreground = check.Problem == "" ? Good : Warn;
             foreach (var (label, value) in check.Rows)
             {
                 var row = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
-                row.Children.Add(new TextBlock { Text = label, Foreground = Muted, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
+                row.Children.Add(new TextBlock { Text = Ui.Metric(label), Foreground = Muted, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
                 row.Children.Add(new Viewbox { StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Right,
-                    Child = new TextBlock { Text = value, FontWeight = FontWeights.SemiBold, FontSize = 14 } });
+                    Child = new TextBlock { Text = Ui.Metric(value), FontWeight = FontWeights.SemiBold, FontSize = 14 } });
                 Rows.Children.Add(new Border { Child = row, BorderBrush = (Brush)FindResource("BorderBrushLight"),
                     BorderThickness = new Thickness(0, Rows.Children.Count == 0 ? 0 : 1, 0, 0) });
             }
         }
         catch (ArgumentException ex)
         {
-            Metric.Text = "计算结果";
+            Metric.Text = Ui.T("计算结果", "Results");
             Result.Text = "—";
-            Status.Text = "待完善";
+            Status.Text = Ui.T("待完善", "Incomplete");
             Status.Foreground = Warn;
             ErrorText.Text = ex.Message;
             if (L.IsReadOnly) L.Clear();
-            if (Page > 0) Label("请检查设计参数", 210, 106, Muted);
+            if (Page > 0) Label(Ui.T("请检查设计参数", "Check design inputs"), 210, 106, Muted);
         }
         finally { updating = false; }
     }
 
     private void Calculate_Click(object sender, RoutedEventArgs e) => Refresh(validate: true);
-    private void Reset_Click(object sender, RoutedEventArgs e) => Apply(Default, Page);
+    private void Reset_Click(object sender, RoutedEventArgs e) => Apply(Defaults, Page);
 
     internal void SetConditions(PfcConditions conditions)
     {
@@ -300,7 +310,7 @@ public partial class InductorView : UserControl
                 var check = Calculate(page);
                 ReportField[] inputs = page switch
                 {
-                    0 => [new("计算方式", (string)Method.SelectedItem),
+                    0 => [new("计算方式", Method.SelectedIndex == 0 ? "按纹波电流计算" : "按电感量反算纹波"),
                           new("电感取值", Auto.IsChecked == true ? "自动推荐" : "手动指定"),
                           new("工作模式", supply.Mode)],
                     1 => [new("磁芯型号", SelectedRing.Code), new("叠加数量", $"{Read(StackCount)} 片"),

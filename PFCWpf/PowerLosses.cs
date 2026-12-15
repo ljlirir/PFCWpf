@@ -12,80 +12,82 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
     internal double? Sum => Count == 0 ? null : Items.Sum(x => x.Watts);
     internal double? Efficiency => Complete ? 100 * OutputWatts / (OutputWatts + Sum) : null;
 
+    private static string Text(bool english, string zh, string en) => english ? en : zh;
+
     // Single-phase totem-pole boost in rectifier operation. Within each arm the two
     // identical devices share conduction time; the whole arm carries the line current.
     internal static PowerLosses Calculate(PfcConditions c, PowerDevice? high, PowerDevice? line,
-        Func<CoreDesign> readCore, Func<WindingDesign> readWire, Func<CapacitorRipple> readCap)
+        Func<CoreDesign> readCore, Func<WindingDesign> readWire, Func<CapacitorRipple> readCap, bool english = false)
     {
-        string? modeError = c.Mode == "CCM" ? null : $"当前为 {c.Mode}，此项仅支持 CCM。";
+        string? modeError = c.Mode == "CCM" ? null : Text(english, $"当前为 {c.Mode}，此项仅支持 CCM。", $"{c.Mode} selected. This estimate requires CCM.");
         string? busError = c.VoltageError ?? modeError;
-        string? currentError = busError ?? (c.InputRms == null ? "请在总览补充输出功率、效率和功率因数。" : null);
+        string? currentError = busError ?? (c.InputRms == null ? Text(english, "请在总览补充输出功率、效率和功率因数。", "Enter output power, efficiency and power factor in Overview.") : null);
         string? DeviceError(PowerDevice? part, string arm) => currentError ??
-            (part == null ? $"请在器件选型中应用{arm}桥臂型号。" :
-            part.Volts < c.Output ? $"{part.Model} 耐压不足，请重新选型。" : null);
-        string? highError = DeviceError(high, "高频"), lineError = DeviceError(line, "工频");
+            (part == null ? Text(english, $"请在器件选型中应用{arm}桥臂型号。", $"Apply a device to the {arm} leg.") :
+            part.Volts < c.Output ? Text(english, $"{part.Model} 耐压不足，请重新选型。", $"Voltage rating too low for {part.Model}. Select another device.") : null);
+        string? highError = DeviceError(high, Text(english, "高频", "HF")), lineError = DeviceError(line, Text(english, "工频", "line"));
         double? avg = 2 * Math.Sqrt(2) / Math.PI * c.InputRms;
-        var highOn = Conduction("高频桥臂导通", high, highError);
-        var lineOn = Conduction("工频桥臂导通", line, lineError);
+        var highOn = Conduction(Text(english, "高频桥臂导通", "HF conduction"), high, highError);
+        var lineOn = Conduction(Text(english, "工频桥臂导通", "Line conduction"), line, lineError);
         LossItem Conduction(string title, PowerDevice? part, string? error)
         {
-            if (error != null || part == null) return new(title, null, error ?? "未应用器件");
+            if (error != null || part == null) return new(title, null, error ?? Text(english, "未应用器件", "Device not applied"));
             if (part.Family == PowerDevice.Igbt)
             {
                 // Rectification uses the antiparallel diode, not the forward VCE(sat).
                 // Infineon IKW30/40/50N65H5, static characteristics, VF typ. at 25 °C.
                 double? vf = part.Model switch { "IKW30N65H5" => 1.55, "IKW40N65H5" or "IKW50N65H5" => 1.45, _ => null };
-                return vf == null ? new(title, null, "缺少反并联二极管压降。") :
-                    new(title, avg * vf, $"{part.Model} · 反并联二极管 {vf} V × 整流平均电流 {avg:F2} A");
+                return vf == null ? new(title, null, Text(english, "缺少反并联二极管压降。", "Missing diode forward voltage.")) :
+                    new(title, avg * vf, Text(english, $"{part.Model} · 反并联二极管 {vf} V × 整流平均电流 {avg:F2} A", $"{part.Model} · diode Vf {vf} V × average rectified current {avg:F2} A"));
             }
             return new(title, c.InputRms * c.InputRms * (double)part.Conduction / 1000,
-                $"{part.Model} · {c.InputRms:F2} A 有效值，25 °C 最大导通电阻 {part.ConductionText}");
+                Text(english, $"{part.Model} · {c.InputRms:F2} A 有效值，25 °C 最大导通电阻 {part.ConductionText}", $"{part.Model} · {c.InputRms:F2} A RMS, max. RDS(on) at 25 °C: {part.ConductionText}"));
         }
-        var sw = (highError ?? c.SwitchingError) is string problem ? new LossItem("高频开关", null, problem) :
-            Switching(high!, c.Output!.Value, avg!.Value, c.KHz!.Value);
+        var sw = (highError ?? c.SwitchingError) is string problem ? new LossItem(Text(english, "高频开关", "HF switching"), null, problem) :
+            Switching(high!, c.Output!.Value, avg!.Value, c.KHz!.Value, english);
 
         LossItem copper, coreLoss, capacitor;
         try
         {
             var core = readCore();
-            coreLoss = EstimateCore(c, core);
+            coreLoss = EstimateCore(c, core, english);
             try
             {
                 var wire = readWire();
                 // First-layer mean length around the coated stack, copper at 20 °C.
                 double length = (core.PerimeterMm + Math.PI * wire.DiameterMm) * core.Turns / 1000;
                 double ohms = 0.01724 * length / wire.CopperMm2;
-                copper = new("绕组铜损", wire.Amps * wire.Amps * ohms,
-                    $"{core.Turns} 匝 · 约 {length:F2} m，20 °C 直流电阻 {ohms * 1000:F2} mΩ，{(wire.Manual ? "手填" : "总览")}电流 {wire.Amps:F2} A");
+                copper = new(Text(english, "绕组铜损", "Copper"), wire.Amps * wire.Amps * ohms,
+                    Text(english, $"{core.Turns} 匝 · 约 {length:F2} m，20 °C 直流电阻 {ohms * 1000:F2} mΩ，{(wire.Manual ? "手填" : "总览")}电流 {wire.Amps:F2} A", $"{core.Turns} turns · approx. {length:F2} m, DCR {ohms * 1000:F2} mΩ at 20 °C, {wire.Amps:F2} A ({(wire.Manual ? "manual" : "Overview")})"));
             }
-            catch (ArgumentException e) { copper = new("绕组铜损", null, e.Message); }
+            catch (ArgumentException e) { copper = new(Text(english, "绕组铜损", "Copper"), null, e.Message); }
         }
         catch (ArgumentException e)
         {
-            copper = new("绕组铜损", null, e.Message);
-            coreLoss = new("磁芯损耗", null, e.Message);
+            copper = new(Text(english, "绕组铜损", "Copper"), null, e.Message);
+            coreLoss = new(Text(english, "磁芯损耗", "Core"), null, e.Message);
         }
         try
         {
             var cap = readCap();
-            capacitor = new("电容 ESR 损耗", cap.Loss, $"{cap.Count} 只并联 · 低频 {cap.LowRms:F2} A / {cap.LowOhms * 1000:G5} mΩ，" +
-                $"高频 {cap.HighRms:F2} A / {cap.HighOhms * 1000:G5} mΩ（{(cap.MeasuredHigh.HasValue ? "手填" : "估算")}）");
+            capacitor = new(Text(english, "电容 ESR 损耗", "Capacitor ESR"), cap.Loss, Text(english, $"{cap.Count} 只并联 · 低频 {cap.LowRms:F2} A / {cap.LowOhms * 1000:G5} mΩ，", $"{cap.Count} in parallel · LF {cap.LowRms:F2} A / {cap.LowOhms * 1000:G5} mΩ, ") +
+                Text(english, $"高频 {cap.HighRms:F2} A / {cap.HighOhms * 1000:G5} mΩ（{(cap.MeasuredHigh.HasValue ? "手填" : "估算")}）", $"HF {cap.HighRms:F2} A / {cap.HighOhms * 1000:G5} mΩ ({(cap.MeasuredHigh.HasValue ? "manual" : "estimated")})"));
         }
-        catch (ArgumentException e) { capacitor = new("电容 ESR 损耗", null, e.Message); }
+        catch (ArgumentException e) { capacitor = new(Text(english, "电容 ESR 损耗", "Capacitor ESR"), null, e.Message); }
         return new([highOn, lineOn, sw, copper, coreLoss, capacitor], c.Watts);
     }
 
     // Infineon dynamic characteristics, typical values: SiC Etot [µJ] at VDD, ID;
     // Si and GaN tr, tf [ns]. One hard-switching pair of edges per PWM cycle.
-    private static LossItem Switching(PowerDevice part, double bus, double avg, double khz)
+    private static LossItem Switching(PowerDevice part, double bus, double avg, double khz, bool english)
     {
-        const string name = "高频开关";
+        string name = Text(english, "高频开关", "HF switching");
         LossItem Energy(double uj, double volts, double amps) => new(name,
             uj * (bus / volts) * (avg / amps) * khz / 1000,
-            $"{part.Model} · 参考 {uj} μJ（{volts} V / {amps} A），按母线电压和整流平均电流线性折算");
+            Text(english, $"{part.Model} · 参考 {uj} μJ（{volts} V / {amps} A），按母线电压和整流平均电流线性折算", $"{part.Model} · {uj} μJ at {volts} V / {amps} A, scaled to bus voltage and average rectified current"));
         LossItem Overlap(double rise, double fall) => new(name,
             0.5 * bus * avg * (rise + fall) * khz * 1e-6,
-            $"{part.Model} · 按典型上升 / 下降时间 {rise} / {fall} ns 估算交叠损耗，不含反向恢复和输出电容损耗");
+            Text(english, $"{part.Model} · 按典型上升 / 下降时间 {rise} / {fall} ns 估算交叠损耗，不含反向恢复和输出电容损耗", $"{part.Model} · overlap from rise/fall times {rise}/{fall} ns. Excludes reverse recovery and output capacitance."));
         return part.Model switch
         {
             "IMW65R050M2H" => Energy(120, 400, 18.2),
@@ -98,17 +100,17 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
             "IPW65R041CFD7" => Overlap(12, 3),
             "IPW60R070CFD7" => Overlap(23, 6),
             "IPP60R099P7" => Overlap(15, 5),
-            _ => new(name, null, "缺少该型号的开关参数。")
+            _ => new(name, null, Text(english, "缺少该型号的开关参数。", "No switching data for this model."))
         };
     }
 
-    private static LossItem EstimateCore(PfcConditions c, CoreDesign core)
+    private static LossItem EstimateCore(PfcConditions c, CoreDesign core, bool english)
     {
         // Magnetics Powder Core Catalog pp. 67, 109, 173, 180, 183: Kool Mµ toroids,
         // 60 µ, mW/cm³ = 44.30 Bpk[T]^1.988 f[kHz]^1.541. Average over a line half-cycle.
         double khz = c.KHz!.Value, peak = Math.Sqrt(2) * c.Input!.Value, output = c.Output!.Value;
-        const string name = "磁芯损耗";
-        if (khz is < 5 or > 300) return new(name, null, "开关频率超出磁芯曲线范围（5 至 300 kHz）。");
+        string name = Text(english, "磁芯损耗", "Core");
+        if (khz is < 5 or > 300) return new(name, null, Text(english, "开关频率超出磁芯曲线范围（5 至 300 kHz）。", "Switching frequency outside the core curve (5–300 kHz)."));
         const int samples = 256;
         double sum = 0, maxB = 0;
         for (int i = 0; i < samples; i++)
@@ -118,8 +120,8 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
             maxB = Math.Max(maxB, b);
             sum += Math.Pow(b, 1.988);
         }
-        if (maxB > .5) return new(name, null, "交流磁通密度超出磁芯曲线范围，请检查电感设计。");
+        if (maxB > .5) return new(name, null, Text(english, "交流磁通密度超出磁芯曲线范围，请检查电感设计。", "AC flux density is outside the core curve. Check the inductor design."));
         double watts = 44.30 * Math.Pow(khz, 1.541) * sum / samples * core.VolumeCm3 / 1000;
-        return new(name, watts, $"Kool Mµ 60 · {core.Code} × {core.Count}，{core.Turns} 匝，交流磁通幅值最高 {maxB * 1000:F1} mT。按半周平均估算。");
+        return new(name, watts, Text(english, $"Kool Mµ 60 · {core.Code} × {core.Count}，{core.Turns} 匝，交流磁通幅值最高 {maxB * 1000:F1} mT。按半周平均估算。", $"Kool Mµ 60 · {core.Code} × {core.Count}, {core.Turns} turns, peak AC flux {maxB * 1000:F1} mT. Half-cycle average."));
     }
 }

@@ -75,43 +75,21 @@
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrushLight}"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
-        <Style x:Key="Choice" TargetType="ComboBox">
-            <Setter Property="Height" Value="35"/>
-            <Setter Property="Padding" Value="9,0"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
+        <Style x:Key="Choice" TargetType="ComboBox" BasedOn="{StaticResource FormChoiceStyle}">
+            <Setter Property="ItemTemplate">
                 <Setter.Value>
-                    <ControlTemplate TargetType="ComboBox">
-                        <Grid>
-                            <ToggleButton Focusable="False" ClickMode="Press"
-                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
-                                <ToggleButton.Template>
-                                    <ControlTemplate TargetType="ToggleButton">
-                                        <Border Background="White" CornerRadius="6" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}">
-                                            <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"
-                                                  Data="M0,0 L4,4 L8,0" Stroke="#516A8A" StrokeThickness="1.5"/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
-                                            <Trigger Property="IsChecked" Value="True"><Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </ToggleButton.Template>
-                                <ToggleButton.Style><Style TargetType="ToggleButton"><Setter Property="BorderBrush" Value="#C9D5E4"/></Style></ToggleButton.Style>
-                            </ToggleButton>
-                            <ContentPresenter Margin="10,0,26,0" VerticalAlignment="Center" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}"/>
-                            <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
-                                <Border Background="White" BorderBrush="#BECFE6" BorderThickness="1" CornerRadius="5" Padding="4" MinWidth="{TemplateBinding ActualWidth}">
-                                    <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}"><ItemsPresenter/></ScrollViewer>
-                                </Border>
-                            </Popup>
-                        </Grid>
-                    </ControlTemplate>
+                    <DataTemplate>
+                        <TextBlock x:Name="Option" Text="{Binding}"/>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="硅 MOSFET">
+                                <Setter TargetName="Option" Property="Text" Value="{DynamicResource Text.Silicon}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="全部封装">
+                                <Setter TargetName="Option" Property="Text" Value="{DynamicResource Text.AllPackages}"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
                 </Setter.Value>
-            </Setter>
-            <Setter Property="ItemContainerStyle">
-                <Setter.Value><Style TargetType="ComboBoxItem"><Setter Property="Padding" Value="8,6"/></Style></Setter.Value>
             </Setter>
         </Style>
         <Style x:Key="LinkButton" TargetType="Button">
@@ -185,7 +163,7 @@
 
         <Grid Grid.Row="0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="器件选型" FontSize="27" FontWeight="Bold" Foreground="#121C2B" />
+                <TextBlock Text="{DynamicResource Text.Devices}" FontSize="27" FontWeight="Bold" Foreground="#121C2B" />
                 <Border Width="1" Height="28" Background="#9AA9BC" Margin="24,0,22,0" />
                 <Button Style="{StaticResource FolderIconButtonStyle}" />
                 <Label x:Name="Scheme" Style="{StaticResource SchemeNameStyle}" />
@@ -218,48 +196,48 @@
                         </Grid.RowDefinitions>
                         <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource BorderBrushLight}"/>
                         <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="HighFrequencyArmButton" Content="高频桥臂" Style="{StaticResource DesignTab}" IsChecked="True"/>
-                            <RadioButton x:Name="LowFrequencyArmButton" Content="工频桥臂" Style="{StaticResource DesignTab}"/>
+                            <RadioButton x:Name="HighFrequencyArmButton" Content="{DynamicResource Text.HighArm}" Style="{StaticResource DesignTab}" IsChecked="True"/>
+                            <RadioButton x:Name="LowFrequencyArmButton" Content="{DynamicResource Text.LineArm}" Style="{StaticResource DesignTab}"/>
                         </StackPanel>
                         <Button Click="Reset_Click" Style="{StaticResource LinkButton}" HorizontalAlignment="Right" Margin="0,0,0,7"
-                                Foreground="#526784" ToolTip="清空当前桥臂的筛选条件和已应用器件">
-                            <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72C;" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="重置"/></StackPanel>
+                                Foreground="#526784" ToolTip="{DynamicResource Text.ResetArm}">
+                            <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72C;" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="{DynamicResource Text.Reset}"/></StackPanel>
                         </Button>
                         <Grid Grid.Row="1" Margin="0,5,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
                             <StackPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock x:Name="DeviceTypeComboBoxLabel" Text="器件类型" Margin="0,0,0,4" Foreground="#334863" FontSize="13"/>
-                                <ComboBox x:Name="DeviceTypeComboBox" Style="{StaticResource Choice}" AutomationProperties.Name="器件类型"/>
+                                <TextBlock x:Name="DeviceTypeComboBoxLabel" Text="{DynamicResource Text.DeviceType}" Margin="0,0,0,4" Foreground="#334863" FontSize="13"/>
+                                <ComboBox x:Name="DeviceTypeComboBox" Style="{StaticResource Choice}" AutomationProperties.Name="{DynamicResource Text.DeviceType}"/>
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="2" VerticalAlignment="Center">
-                                <TextBlock x:Name="PackageBoxLabel" Text="封装" Margin="0,0,0,4" Foreground="#334863" FontSize="13"/>
-                                <ComboBox x:Name="PackageBox" Style="{StaticResource Choice}" AutomationProperties.Name="封装"/>
+                                <TextBlock x:Name="PackageBoxLabel" Text="{DynamicResource Text.Package}" Margin="0,0,0,4" Foreground="#334863" FontSize="13"/>
+                                <ComboBox x:Name="PackageBox" Style="{StaticResource Choice}" AutomationProperties.Name="{DynamicResource Text.Package}"/>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock x:Name="VoltageLabel" Text="最低耐压" Margin="0,0,0,4" Foreground="#334863" FontSize="13"/>
+                                <TextBlock x:Name="VoltageLabel" Text="{DynamicResource Text.MinVoltage}" Margin="0,0,0,4" Foreground="#334863" FontSize="13"/>
                                 <Border Style="{StaticResource Field}" Height="35">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EFF4FA" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0">
-                                            <ComboBox x:Name="VoltageUnit" Width="64" Height="33" Style="{StaticResource ParameterUnitComboBoxStyle}" SelectedIndex="0" AutomationProperties.Name="最低耐压单位"><ComboBoxItem Content="V"/><ComboBoxItem Content="kV"/></ComboBox>
+                                            <ComboBox x:Name="VoltageUnit" Width="64" Height="33" Style="{StaticResource ParameterUnitComboBoxStyle}" SelectedIndex="0" AutomationProperties.Name="{DynamicResource Text.VoltageUnit}"><ComboBoxItem Content="V"/><ComboBoxItem Content="kV"/></ComboBox>
                                         </Border>
                                         <TextBox x:Name="Voltage" Style="{StaticResource Input}" AutomationProperties.LabeledBy="{Binding ElementName=VoltageLabel}"/>
                                     </DockPanel>
                                 </Border>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="2" VerticalAlignment="Center">
-                                <TextBlock x:Name="CurrentLabel" Text="最小连续电流" Margin="0,0,0,4" Foreground="#334863" FontSize="13"/>
+                                <TextBlock x:Name="CurrentLabel" Text="{DynamicResource Text.MinCurrent}" Margin="0,0,0,4" Foreground="#334863" FontSize="13"/>
                                 <Border Style="{StaticResource Field}" Height="35">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EFF4FA" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0">
-                                            <ComboBox x:Name="CurrentUnit" Width="64" Height="33" Style="{StaticResource ParameterUnitComboBoxStyle}" SelectedIndex="0" AutomationProperties.Name="最小连续电流单位"><ComboBoxItem Content="A"/><ComboBoxItem Content="mA"/></ComboBox>
+                                            <ComboBox x:Name="CurrentUnit" Width="64" Height="33" Style="{StaticResource ParameterUnitComboBoxStyle}" SelectedIndex="0" AutomationProperties.Name="{DynamicResource Text.CurrentUnit}"><ComboBoxItem Content="A"/><ComboBoxItem Content="mA"/></ComboBox>
                                         </Border>
                                         <TextBox x:Name="Current" Style="{StaticResource Input}" AutomationProperties.LabeledBy="{Binding ElementName=CurrentLabel}"/>
                                     </DockPanel>
                                 </Border>
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock x:Name="LimitLabel" Text="最大导通电阻" Margin="0,0,0,4" Foreground="#334863" FontSize="13"/>
+                                <TextBlock x:Name="LimitLabel" Text="{DynamicResource Text.OnResistance}" Margin="0,0,0,4" Foreground="#334863" FontSize="13"/>
                                 <Border Style="{StaticResource Field}" Height="35">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EFF4FA" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0">
@@ -270,7 +248,7 @@
                                 </Border>
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="2" VerticalAlignment="Center">
-                                <TextBlock x:Name="CharacteristicLabel" Text="典型栅极电荷上限" Margin="0,0,0,4" Foreground="#334863" FontSize="13"/>
+                                <TextBlock x:Name="CharacteristicLabel" Text="{DynamicResource Text.GateLimit}" Margin="0,0,0,4" Foreground="#334863" FontSize="13"/>
                                 <Border Style="{StaticResource Field}" Height="35">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EFF4FA" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0">
@@ -293,8 +271,8 @@
                         </Grid.RowDefinitions>
                         <DockPanel LastChildFill="False" Margin="0,0,0,8">
                             <Path Data="M3,3 H17 V17 H3 Z M7,7 H13 V13 H7 Z M7,0 V3 M13,0 V3 M7,17 V20 M13,17 V20 M0,7 H3 M0,13 H3 M17,7 H20 M17,13 H20" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.6" VerticalAlignment="Center" Margin="2,0,10,0"/>
-                            <TextBlock Text="器件预览" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
-                            <Button x:Name="DataSheet" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Click="Source_Click" FontSize="13" Content="原厂资料  ↗"/>
+                            <TextBlock Text="{DynamicResource Text.DevicePreview}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <Button x:Name="DataSheet" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Click="Source_Click" FontSize="13" Content="{DynamicResource Text.Datasheet}"/>
                         </DockPanel>
                         <Border VerticalAlignment="Bottom" Height="1" Background="{StaticResource BorderBrushLight}"/>
                         <Grid Grid.Row="1" x:Name="PreviewPanel" Margin="0,10,0,10">
@@ -326,8 +304,8 @@
                                         </Style>
                                     </Grid.Resources>
                                     <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                                    <TextBlock Text="额定耐压"/><TextBlock x:Name="DetailVoltage" Style="{StaticResource SpecValue}"/>
-                                    <TextBlock Grid.Row="1" x:Name="CurrentDescription" Text="连续电流"/><TextBlock Grid.Row="1" x:Name="DetailCurrent" Style="{StaticResource SpecValue}"/>
+                                    <TextBlock Text="{DynamicResource Text.Rating}"/><TextBlock x:Name="DetailVoltage" Style="{StaticResource SpecValue}"/>
+                                    <TextBlock Grid.Row="1" x:Name="CurrentDescription" Text="{DynamicResource Text.Current}"/><TextBlock Grid.Row="1" x:Name="DetailCurrent" Style="{StaticResource SpecValue}"/>
                                     <TextBlock Grid.Row="2" x:Name="DetailConductLabel"/><TextBlock Grid.Row="2" x:Name="DetailConduct" Style="{StaticResource SpecValue}"/>
                                     <TextBlock Grid.Row="3" x:Name="DetailExtraLabel"/><TextBlock Grid.Row="3" x:Name="DetailExtra" Style="{StaticResource SpecValue}"/>
                                 </Grid>
@@ -337,9 +315,9 @@
                         <Border Grid.Row="2" Background="#EFF5FF" CornerRadius="6" Padding="9,0">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="1"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                <Viewbox StretchDirection="DownOnly" Margin="3,0,7,0"><StackPanel Orientation="Horizontal"><TextBlock Text="高频" Foreground="#526784" FontSize="13" Margin="0,0,8,0"/><TextBlock x:Name="HighApplied" FontSize="13" FontWeight="SemiBold"/></StackPanel></Viewbox>
+                                <Viewbox StretchDirection="DownOnly" Margin="3,0,7,0"><StackPanel Orientation="Horizontal"><TextBlock Text="{DynamicResource Text.HF}" Foreground="#526784" FontSize="13" Margin="0,0,8,0"/><TextBlock x:Name="HighApplied" FontSize="13" FontWeight="SemiBold"/></StackPanel></Viewbox>
                                 <Border Grid.Column="1" Background="#C7D7ED" Height="20"/>
-                                <Viewbox Grid.Column="2" StretchDirection="DownOnly" Margin="7,0,3,0"><StackPanel Orientation="Horizontal"><TextBlock Text="工频" Foreground="#526784" FontSize="13" Margin="0,0,8,0"/><TextBlock x:Name="LineApplied" FontSize="13" FontWeight="SemiBold"/></StackPanel></Viewbox>
+                                <Viewbox Grid.Column="2" StretchDirection="DownOnly" Margin="7,0,3,0"><StackPanel Orientation="Horizontal"><TextBlock Text="{DynamicResource Text.Line}" Foreground="#526784" FontSize="13" Margin="0,0,8,0"/><TextBlock x:Name="LineApplied" FontSize="13" FontWeight="SemiBold"/></StackPanel></Viewbox>
                             </Grid>
                         </Border>
                     </Grid>
@@ -350,32 +328,32 @@
                     <Grid.RowDefinitions><RowDefinition Height="49"/><RowDefinition/></Grid.RowDefinitions>
                     <DockPanel LastChildFill="False">
                         <Path Data="M0,3 H4 M0,9 H4 M0,15 H4 M7,3 H19 M7,9 H19 M7,15 H19" Stroke="{StaticResource AccentBrush}" StrokeThickness="2" VerticalAlignment="Center" Margin="1,0,10,0"/>
-                        <TextBlock Text="候选器件" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource Text.Candidates}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
                         <TextBlock x:Name="CandidateCount" Margin="15,0,18,0" Foreground="#526784" VerticalAlignment="Center"/>
-                        <Button DockPanel.Dock="Right" x:Name="ApplyButton" Click="Apply_Click" Style="{StaticResource Primary}" Content="应用所选器件"/>
+                        <Button DockPanel.Dock="Right" x:Name="ApplyButton" Click="Apply_Click" Style="{StaticResource Primary}" Content="{DynamicResource Text.Apply}"/>
                         <TextBlock x:Name="TestConditions" VerticalAlignment="Center" Foreground="#60748F" FontSize="12" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
                     <DataGrid x:Name="CandidateGrid" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False"
                               IsReadOnly="True" HeadersVisibility="Column" SelectionMode="Single" SelectionUnit="FullRow" RowHeaderWidth="0" BorderThickness="0"
                               GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#DFE8F4" Background="White" SelectionChanged="CandidateChanged" FontSize="13">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="选择" Width="58" CanUserSort="False">
+                            <DataGridTemplateColumn Width="58" CanUserSort="False"><DataGridTemplateColumn.Header><TextBlock Text="{DynamicResource Text.Choose}"/></DataGridTemplateColumn.Header>
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <RadioButton IsHitTestVisible="False" Focusable="False" IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}, Mode=OneWay}"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="型号" Binding="{Binding Model}" MinWidth="140" Width="1.52*" FontWeight="SemiBold"/>
-                            <DataGridTextColumn Header="耐压" Binding="{Binding Volts, StringFormat={}{0} V}" Width="0.8*"/>
-                            <DataGridTextColumn Header="连续电流" Binding="{Binding Amps, StringFormat={}{0} A}" Width="1*">
+                            <DataGridTextColumn Binding="{Binding Model}" MinWidth="140" Width="1.52*" FontWeight="SemiBold"><DataGridTextColumn.Header><TextBlock Text="{DynamicResource Text.Model}"/></DataGridTextColumn.Header></DataGridTextColumn>
+                            <DataGridTextColumn Binding="{Binding Volts, StringFormat={}{0} V}" Width="0.8*"><DataGridTextColumn.Header><TextBlock Text="{DynamicResource Text.Voltage}"/></DataGridTextColumn.Header></DataGridTextColumn>
+                            <DataGridTextColumn Binding="{Binding Amps, StringFormat={}{0} A}" Width="1*"><DataGridTextColumn.Header><TextBlock Text="{DynamicResource Text.Current}"/></DataGridTextColumn.Header>
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock"><Setter Property="ToolTip" Value="{Binding CurrentNote}"/></Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
                             <DataGridTextColumn x:Name="ConductColumn" Binding="{Binding ConductionText}" SortMemberPath="Conduction" Width="1.23*"/>
                             <DataGridTextColumn x:Name="ExtraColumn" Width="1.25*"/>
-                            <DataGridTextColumn Header="封装" Binding="{Binding Package}" MinWidth="100" Width="1.17*"/>
+                            <DataGridTextColumn Binding="{Binding Package}" MinWidth="100" Width="1.17*"><DataGridTextColumn.Header><TextBlock Text="{DynamicResource Text.Package}"/></DataGridTextColumn.Header></DataGridTextColumn>
                         </DataGrid.Columns>
                     </DataGrid>
                     <TextBlock x:Name="EmptyMessage" Grid.Row="1" Margin="0,32,0,0" Foreground="#526784" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>

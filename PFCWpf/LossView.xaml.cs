@@ -12,14 +12,15 @@ public partial class LossView : UserControl
         ConditionsBar.Display(c);
         Notes.ScrollToTop();
         double? sum = result.Sum;
-        TotalTitle.Text = result.Complete ? "估算总损耗" : "已计算项小计";
+        TotalTitle.Text = result.Complete ? Ui.T("估算总损耗", "Total loss") : Ui.T("已计算项小计", "Subtotal");
         Total.Text = PfcConditions.Value(sum, "W", "F2");
         Efficiency.Text = PfcConditions.Value(result.Efficiency, "%", "F2");
         Current.Text = PfcConditions.Value(c.InputRms, "A", "F2");
         OutputPower.Text = PfcConditions.Value(c.Watts / 1000, "kW", "G6");
-        Coverage.Text = $"已计算 {result.Count} / {result.Items.Length} 项";
-        Legend.Text = result.Count == 0 ? "悬停查看缺少的参数。" :
-            $"占比按{(result.Complete ? "总损耗" : "已计算项小计")}计算，悬停查看各项依据。";
+        Coverage.Text = Ui.T($"已计算 {result.Count} / {result.Items.Length} 项", $"{result.Count} / {result.Items.Length} calculated");
+        Legend.Text = result.Count == 0 ? Ui.T("悬停查看缺少的参数。", "Hover for missing inputs.") :
+            Ui.T($"占比按{(result.Complete ? "总损耗" : "已计算项小计")}计算，悬停查看各项依据。",
+                $"Shares of the {(result.Complete ? "total" : "subtotal")}. Hover for details.");
         string[] colors = ["#1764E8", "#4584EB", "#7757CB", "#D48A26", "#E5AA4B", "#0B9589"];
         Breakdown.ItemsSource = result.Items.Select((item, i) =>
         {
@@ -36,32 +37,32 @@ public partial class LossView : UserControl
         var largest = result.Items.Where(x => x.Watts.HasValue).MaxBy(x => x.Watts);
         if (largest == null || sum is not > 0)
         {
-            Headline.Text = largest == null ? "等待设计参数" : "已计算项为零";
-            Summary.Text = "填写总览工况，完成电感、电容设计并应用两路桥臂器件后，可查看总损耗和效率。";
+            Headline.Text = largest == null ? Ui.T("等待设计参数", "Awaiting inputs") : Ui.T("已计算项为零", "Zero subtotal");
+            Summary.Text = Ui.T("填写总览工况，完成电感、电容设计并应用两路桥臂器件后，可查看总损耗和效率。", "Complete Overview, the inductor and capacitor designs, and both bridge legs to see total loss and efficiency.");
         }
         else
         {
-            Headline.Text = $"{largest.Name}占比最高";
-            Summary.Text = $"{largest.Watts:F2} W，占{(result.Complete ? "总损耗" : "已计算项")}的 {100 * largest.Watts / sum:F1}%。";
+            Headline.Text = Ui.T($"{largest.Name}占比最高", $"Largest: {largest.Name}");
+            Summary.Text = Ui.T($"{largest.Watts:F2} W，占{(result.Complete ? "总损耗" : "已计算项")}的 {100 * largest.Watts / sum:F1}%。", $"{largest.Watts:F2} W, {100 * largest.Watts / sum:F1}% of the {(result.Complete ? "total" : "subtotal")}. ");
             if (result.Complete && c.LossWatts is double budget)
             {
                 double margin = budget - sum.Value;
-                Summary.Text += $"目标效率 {c.Efficiency * 100:G5}%，损耗预算 {budget:F2} W，" +
-                    (margin >= 0 ? $"剩余 {margin:F2} W。" : $"超出 {-margin:F2} W。");
+                Summary.Text += Ui.T($"目标效率 {c.Efficiency * 100:G5}%，损耗预算 {budget:F2} W，", $"Target {c.Efficiency * 100:G5}%, budget {budget:F2} W, ") +
+                    (margin >= 0 ? Ui.T($"剩余 {margin:F2} W。", $"{margin:F2} W remaining.") : Ui.T($"超出 {-margin:F2} W。", $"over by {-margin:F2} W."));
             }
         }
         if (result.Complete)
         {
-            NoteTitle.Text = "按部件汇总";
+            NoteTitle.Text = Ui.T("按部件汇总", "Component totals");
             var items = result.Items;
-            NextSteps.Text = $"功率器件　{items.Take(3).Sum(x => x.Watts):F2} W\n" +
-                $"电感　　　{items[3].Watts + items[4].Watts:F2} W\n电容　　　{items[5].Watts:F3} W";
+            NextSteps.Text = Ui.T($"功率器件　{items.Take(3).Sum(x => x.Watts):F2} W\n", $"Devices     {items.Take(3).Sum(x => x.Watts):F2} W\n") +
+                Ui.T($"电感　　　{items[3].Watts + items[4].Watts:F2} W\n电容　　　{items[5].Watts:F3} W", $"Inductor    {items[3].Watts + items[4].Watts:F2} W\nCapacitor  {items[5].Watts:F3} W");
         }
         else
         {
-            NoteTitle.Text = "待补充或检查";
+            NoteTitle.Text = Ui.T("待补充或检查", "Inputs to check");
             NextSteps.Text = string.Join("\n", result.Items.Where(x => !x.Watts.HasValue).Select(x => x.Detail).Distinct());
         }
-        Scope.Text = "按 CCM 单相整流估算。铜损取 20 °C 直流电阻，磁芯按开关纹波估算。未计驱动、辅助电源及布线损耗。";
+        Scope.Text = Ui.T("按 CCM 单相整流估算。铜损取 20 °C 直流电阻，磁芯按开关纹波估算。未计驱动、辅助电源及布线损耗。", "Single-phase CCM. Uses DC resistance at 20 °C and switching ripple for core loss. Excludes drivers, auxiliary supply and wiring.");
     }
 }

@@ -11,7 +11,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
                 <TextBlock Text="↗" FontSize="23" Foreground="{StaticResource AccentBrush}" Margin="0,0,9,0"/>
-                <TextBlock Text="当前工况" FontSize="18" FontWeight="Bold"/>
+                <TextBlock Text="{DynamicResource Text.Conditions}" FontSize="18" FontWeight="Bold"/>
             </StackPanel>
             <UniformGrid Grid.Column="1" Rows="1" Columns="4" Height="34">
                 <UniformGrid.Resources>
@@ -24,7 +24,7 @@
                 <Border>
                     <Viewbox StretchDirection="DownOnly">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="输入电压"/>
+                            <TextBlock Text="{DynamicResource Text.InputVoltage}"/>
                             <TextBlock x:Name="InputLabel" Text="—" FontWeight="SemiBold" Margin="9,0,0,0"/>
                         </StackPanel>
                     </Viewbox>
@@ -32,7 +32,7 @@
                 <Border>
                     <Viewbox StretchDirection="DownOnly">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="输出电压"/>
+                            <TextBlock Text="{DynamicResource Text.OutputVoltage}"/>
                             <TextBlock x:Name="OutputLabel" Text="—" FontWeight="SemiBold" Margin="9,0,0,0"/>
                         </StackPanel>
                     </Viewbox>
@@ -40,7 +40,7 @@
                 <Border>
                     <Viewbox StretchDirection="DownOnly">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="电网频率"/>
+                            <TextBlock Text="{DynamicResource Text.LineFreq}"/>
                             <TextBlock x:Name="GridFrequencyLabel" Text="—" FontWeight="SemiBold" Margin="9,0,0,0"/>
                         </StackPanel>
                     </Viewbox>
@@ -48,13 +48,13 @@
                 <Border>
                     <Viewbox StretchDirection="DownOnly">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="开关频率"/>
+                            <TextBlock Text="{DynamicResource Text.SwitchFreq}"/>
                             <TextBlock x:Name="SwitchingFrequencyLabel" Text="—" FontWeight="SemiBold" Margin="9,0,0,0"/>
                         </StackPanel>
                     </Viewbox>
                 </Border>
             </UniformGrid>
-            <Button Grid.Column="2" x:Name="EditConditions" Content="去总览修改" Cursor="Hand" ToolTip="返回设计总览修改当前方案的工况"
+            <Button Grid.Column="2" x:Name="EditConditions" Content="{DynamicResource Text.Edit}" Cursor="Hand" ToolTip="{DynamicResource Text.EditTip}"
                     Background="Transparent" BorderThickness="0" Foreground="{StaticResource AccentBrush}" FontSize="14" FontWeight="SemiBold" Padding="9,0,0,0"/>
         </Grid>
     </Border>

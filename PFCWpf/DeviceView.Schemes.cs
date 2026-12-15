@@ -8,12 +8,12 @@ public partial class DeviceView
         {
             var a = high ? plan.High : plan.Line;
             var families = high ? PowerDevice.HighTypes : PowerDevice.LineTypes;
-            string armName = high ? "高频桥臂" : "工频桥臂";
+            string armName = high ? Ui.T("高频桥臂", "HF leg") : Ui.T("工频桥臂", "line leg");
             if (!families.Contains(a.Family) || !DeviceArm.Packages(a.Family).Contains(a.Package) ||
                 a.VoltageUnit is < 0 or > 1 || a.CurrentUnit is < 0 or > 1)
-                throw new ArgumentException($"{armName}的类型、封装、单位或数值无效。");
+                throw new ArgumentException(Ui.T($"{armName}的类型、封装、单位或数值无效。", $"Invalid type, package, unit or value for the {armName}."));
             if (a.Applied != null && (PowerDevice.Find(a.Applied) is not PowerDevice d || !families.Contains(d.Family)))
-                throw new ArgumentException($"请检查{armName}已应用的型号及耐压。");
+                throw new ArgumentException(Ui.T($"请检查{armName}已应用的型号及耐压。", $"Check the model and voltage rating for the {armName}."));
         }
     }
 

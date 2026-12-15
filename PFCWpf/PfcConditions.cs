@@ -7,11 +7,11 @@ internal sealed record PfcConditions(double? Input = null, double? Output = null
     string Mode = "CCM")
 {
     internal static readonly PfcConditions Empty = new();
-    internal string? VoltageError => Input is null ? "请在设计总览填写有效的输入电压。" :
-        Output is null ? "请在设计总览填写有效的输出电压。" :
-        Output <= Math.Sqrt(2) * Input ? "升压模式下，输出电压须高于输入电压峰值。" : null;
-    internal string? LineError => Hz is null ? "请在设计总览填写有效的电网频率。" : null;
-    internal string? SwitchingError => KHz is null ? "请在设计总览填写有效的开关频率。" : null;
+    internal string? VoltageError => Input is null ? Ui.T("请在设计总览填写有效的输入电压。", "Enter a valid input voltage in Overview.") :
+        Output is null ? Ui.T("请在设计总览填写有效的输出电压。", "Enter a valid output voltage in Overview.") :
+        Output <= Math.Sqrt(2) * Input ? Ui.T("升压模式下，输出电压须高于输入电压峰值。", "Boost operation requires output voltage above the AC input peak.") : null;
+    internal string? LineError => Hz is null ? Ui.T("请在设计总览填写有效的电网频率。", "Enter a valid line frequency in Overview.") : null;
+    internal string? SwitchingError => KHz is null ? Ui.T("请在设计总览填写有效的开关频率。", "Enter a valid switching frequency in Overview.") : null;
     internal string? ConditionError => VoltageError ?? LineError ?? SwitchingError;
 
     internal double? InputWatts => Watts / Efficiency is double p && double.IsFinite(p) ? p : null;
