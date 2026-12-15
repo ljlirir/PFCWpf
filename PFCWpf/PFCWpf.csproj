@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\totem-pole-pfc-board.png" />
+    <Resource Include="Assets\透明背景的环形功率电感.png" />
+    <Resource Include="Assets\Capacitor-Original.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="InductorView.xaml.cs">
+      <DependentUpon>InductorView.xaml</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+</Project>
