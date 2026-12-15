@@ -22,10 +22,11 @@ namespace PFCWpf
             _inductorView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
             _capacitorView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
             _deviceView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
+            _lossView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
             ShowView(_dashboardView, OverviewNavButton);
         }
 
-        private ComboBox[] SchemePickers => [_dashboardView.Scheme, _inductorView.Scheme, _capacitorView.Scheme, _deviceView.Scheme];
+        private ComboBox[] SchemePickers => [_dashboardView.Scheme, _inductorView.Scheme, _capacitorView.Scheme, _deviceView.Scheme, _lossView.Scheme];
         private bool switchingScheme;
 
         private void SchemeChanged(object sender, SelectionChangedEventArgs e)
@@ -47,6 +48,15 @@ namespace PFCWpf
             _inductorView.SetConditions(conditions);
             _capacitorView.SetConditions(conditions);
             _deviceView.SetConditions(conditions);
+            if (PageHost.Content == _lossView) RefreshLosses();
+        }
+
+        private void RefreshLosses()
+        {
+            var conditions = _dashboardView.Conditions;
+            var losses = PowerLosses.Calculate(conditions, _deviceView.AppliedHigh, _deviceView.AppliedLine,
+                _inductorView.ReadCore, _inductorView.ReadWinding, _capacitorView.ReadRipple);
+            _lossView.Display(conditions, losses);
         }
 
         private void OverviewNavButton_Click(object sender, RoutedEventArgs e) => ShowView(_dashboardView, OverviewNavButton);
@@ -57,7 +67,11 @@ namespace PFCWpf
 
         private void DeviceNavButton_Click(object sender, RoutedEventArgs e) => ShowView(_deviceView, DeviceNavButton);
 
-        private void LossNavButton_Click(object sender, RoutedEventArgs e) => ShowView(_lossView, LossNavButton);
+        private void LossNavButton_Click(object sender, RoutedEventArgs e)
+        {
+            RefreshLosses();
+            ShowView(_lossView, LossNavButton);
+        }
 
         private void CompareNavButton_Click(object sender, RoutedEventArgs e) => ShowView(_compareView, CompareNavButton);
 

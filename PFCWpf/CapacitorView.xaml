@@ -103,10 +103,6 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="电容设计" FontSize="27" FontWeight="Bold" Foreground="#121C2B" />
                 <Border Width="1" Height="28" Background="#9AA9BC" Margin="24,0,22,0" />
@@ -121,20 +117,6 @@
                 <Button x:Name="Restore" Content="载入" Visibility="Collapsed" Click="Restore_Click"
                         Margin="6,0,0,0" Padding="8,4" Background="Transparent" BorderThickness="0"
                         Foreground="{StaticResource AccentBrush}" Cursor="Hand" ToolTip="载入已保存的方案"/>
-            </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Click="Save_Click" Style="{StaticResource HeaderButtonStyle}" Margin="0,0,10,0">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Image Source="{StaticResource SaveIconImage}" Width="16" Height="16" Margin="0,0,8,0" />
-                        <TextBlock Text="保存方案" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button Click="Export_Click" Style="{StaticResource HeaderButtonStyle}">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Image Source="{StaticResource ExportIconImage}" Width="16" Height="16" Margin="0,0,8,0" />
-                        <TextBlock Text="导出报告" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
             </StackPanel>
         </Grid>
 

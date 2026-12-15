@@ -77,6 +77,7 @@ public partial class CapacitorView : UserControl
         string name = System.Windows.Automation.AutomationProperties.GetName(field);
         string tab = field == Rated || field == Rating || field == Tolerance || field == Reserve ? "电容选型" :
             field == High || field == LowEsr || field == HighEsr ? "纹波分析" : field.IsDescendantOf(CapacityForm) ? "电容量计算" : "当前工况";
+        if (string.IsNullOrWhiteSpace(field.Text)) throw new ArgumentException($"请在电容设计的{tab}中填写{name}。");
         throw new ArgumentException($"请检查{tab}中的“{name}”，需输入{(zero ? "非负数" : "正数")}，上限为 {max:G}。");
     }
 
@@ -84,22 +85,28 @@ public partial class CapacitorView : UserControl
         (supply.Watts == null ? "请在设计总览填写额定输出功率，用于计算电容量和纹波。" :
         Auto.IsChecked == true && supply.Mode != "CCM" ? $"当前为 {supply.Mode}，请在纹波分析中手动输入高频电流。" : null);
 
-    private CapacitorBank Calculate()
+    internal CapacitorRipple ReadRipple()
     {
         if (ConditionError is string error) throw new ArgumentException(error);
         var bus = new BusConditions(supply.Input!.Value, supply.Output!.Value, supply.Hz!.Value, supply.Watts!.Value);
-        double floor = Read(Minimum) * FloorVolts[MinimumUnit.SelectedIndex];
-        if (floor >= bus.Output) throw new ArgumentException("电容量计算页的最低母线电压须低于输出电压。");
         double count = Read(CountBox, 999);
         if (count != Math.Floor(count)) throw new ArgumentException("电容量计算页的并联数量须为 1 至 999 的整数。");
+        return new(bus, (int)count, Read(LowEsr, 1e6, true) / 1000, Read(HighEsr, 1e6, true) / 1000,
+            Auto.IsChecked == true ? null : Read(High, 1e7, true));
+    }
+
+    private CapacitorBank Calculate()
+    {
+        var ripple = ReadRipple();
+        var bus = ripple.Bus;
+        double floor = Read(Minimum) * FloorVolts[MinimumUnit.SelectedIndex];
+        if (floor >= bus.Output) throw new ArgumentException("电容量计算页的最低母线电压须低于输出电压。");
         double limit = Read(Limit) * Volts[LimitUnit.SelectedIndex];
         if (limit >= 2 * bus.Output) throw new ArgumentException("电容量计算页的允许纹波峰峰值应小于输出电压的两倍。");
         double c = Read(Cap, 1e13) * Farads[CapUnit.SelectedIndex];
         if (c is < 1e-10 or > 100) throw new ArgumentException("电容量计算页的单只电容量应在 0.1 nF 到 100 F 之间。");
-        return new(bus, limit, Read(Hold) * Seconds[HoldUnit.SelectedIndex], floor, c, (int)count,
-            Read(Tolerance, 99.99, true) / 100, Read(Rated), Read(Reserve, 99.99, true) / 100, Read(Rating),
-            Read(LowEsr, 1e6, true) / 1000, Read(HighEsr, 1e6, true) / 1000,
-            Auto.IsChecked == true ? null : Read(High, 1e7, true));
+        return new(ripple, limit, Read(Hold) * Seconds[HoldUnit.SelectedIndex], floor, c,
+            Read(Tolerance, 99.99, true) / 100, Read(Rated), Read(Reserve, 99.99, true) / 100, Read(Rating));
     }
 
     private record Check(string Metric, string Value, string Problem, params (string Label, string Value, bool Ok)[] Lines);

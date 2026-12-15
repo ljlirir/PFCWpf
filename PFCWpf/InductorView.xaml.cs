@@ -13,11 +13,11 @@ public partial class InductorView : UserControl
 {
     // Magnetics Kool Mµ 60µ, coated dimensions in mm, Ae in mm², AL in nH/turn².
     // https://www.mag-inc.com/advanced-part-number-finder?pn=77
-    private record Ring(string Code, double OD, double ID, double Height, double Ae, double Al);
+    private record Ring(string Code, double OD, double ID, double Height, double Ae, double Al, double VolumeCm3);
     private static readonly Ring[] Rings = [
-        new("0077071A7", 33.66, 19.46, 11.43, 65.6, 61),
-        new("0077439A7", 47.63, 23.32, 18.92, 199, 135),
-        new("0077537A7", 54.90, 28.10, 15.30, 174, 104)
+        new("0077071A7", 33.66, 19.46, 11.43, 65.6, 61, 5.34),
+        new("0077439A7", 47.63, 23.32, 18.92, 199, 135, 21.3),
+        new("0077537A7", 54.90, 28.10, 15.30, 174, 104, 22.0)
     ];
     private record Design(PfcConditions? Supply, int Method, bool Auto, string Limit, int CurrentUnit,
         string L, int LUnit, string Rms, int Core, string Count, string Al, string Retention,
@@ -86,6 +86,7 @@ public partial class InductorView : UserControl
         if (!TryNumber(field.Text, out double v) || v > max || v < 1e-9 || (integer && v != Math.Floor(v)))
         {
             string label = System.Windows.Automation.AutomationProperties.GetName(field);
+            if (string.IsNullOrWhiteSpace(field.Text)) throw new ArgumentException($"请在电感设计中填写{label}。");
             throw new ArgumentException($"{label}应为不超过 {max:g} 的正{(integer ? "整数" : "数")}。");
         }
         return v;
@@ -105,19 +106,57 @@ public partial class InductorView : UserControl
     private double InputCurrent() => string.IsNullOrWhiteSpace(Rms.Text)
         ? supply.InputRms ?? throw new ArgumentException(NeedCurrent) : Read(Rms);
 
-    private Check Calculate(int page)
+    private double PeakVoltTime()
     {
         if (ConditionError is string error) throw new ArgumentException(error);
         // CCM boost: max[v(1-v/Vo)] over the rectified input sinusoid.
         double output = supply.Output!.Value;
         double v = Math.Min(Math.Sqrt(2) * supply.Input!.Value, output / 2);
-        double voltTime = v * (1 - v / output) * 1000 / supply.KHz!.Value;
+        return v * (1 - v / output) * 1000 / supply.KHz!.Value;
+    }
+
+    private double SelectedInductance(double voltTime)
+    {
+        double selected = Auto.IsChecked == true ? Recommend(voltTime / (Read(Limit) * IScale)) : Read(L) * LScale;
+        if (selected is < .001 or > 1e6) throw new ArgumentException("请将电感量调整至 0.001 μH 至 1 H 范围内。");
+        return selected;
+    }
+
+    private CoreDesign CoreFor(double selected)
+    {
+        var ring = SelectedRing;
+        double count = Read(StackCount, 20, true);
+        double effectiveAl = Read(Al) * count * Read(Retention, 100) / 100;
+        double turns = Math.Ceiling(Math.Sqrt(selected * 1000 / effectiveAl));
+        if (turns > 1e6) throw new ArgumentException("匝数过大，请检查电感系数与保留率。");
+        return new(ring.Code, count, turns, effectiveAl * turns * turns / 1000,
+            ring.Ae * count, ring.VolumeCm3 * count, ring.OD - ring.ID + 2 * ring.Height * count);
+    }
+
+    internal CoreDesign ReadCore() => CoreFor(SelectedInductance(PeakVoltTime()));
+
+    private (double Area, double Coated, int Strands) ReadWire()
+    {
+        double bare = Read(Bare, 20), coated = Read(Coated, 20);
+        if (coated < bare) throw new ArgumentException("单股含漆外径不能小于裸铜直径。");
+        int strands = (int)Read(Strands, 10000, true);
+        return (Math.PI * bare * bare * strands / 4, coated, strands);
+    }
+
+    internal WindingDesign ReadWinding()
+    {
+        double current = InputCurrent();
+        var wire = ReadWire();
+        return new(current, wire.Area, wire.Coated, !string.IsNullOrWhiteSpace(Rms.Text));
+    }
+
+    private Check Calculate(int page)
+    {
+        double voltTime = PeakVoltTime();
         double limit = Read(Limit) * IScale;
         double minimum = voltTime / limit;
-        bool auto = Auto.IsChecked == true;
-        double selected = auto ? Recommend(minimum) : Read(L) * LScale;
-        if (selected is < .001 or > 1e6) throw new ArgumentException("请将电感量调整至 0.001 μH 至 1 H 范围内。");
-        if (auto && page == Page) L.Text = (selected / LScale).ToString("G12");
+        double selected = SelectedInductance(voltTime);
+        if (Auto.IsChecked == true && page == Page) L.Text = (selected / LScale).ToString("G12");
         double ripple = voltTime / selected;
         bool reverse = Method.SelectedIndex == 1;
         if (page == 0) return new(reverse ? "最大纹波峰峰值" : "最小电感量", reverse ? $"{ripple:F2} A" : $"{minimum:F2} μH",
@@ -125,25 +164,18 @@ public partial class InductorView : UserControl
             (reverse ? "最小电感量" : "最大纹波峰峰值", reverse ? $"{minimum:F2} μH" : $"{ripple:F2} A"), ("允许纹波峰峰值", $"{limit:F2} A"));
 
         double current = InputCurrent();
-        var ring = SelectedRing;
-        double count = Read(StackCount, 20, true);
-        double effectiveAl = Read(Al) * count * Read(Retention, 100) / 100;
-        double turns = Math.Ceiling(Math.Sqrt(selected * 1000 / effectiveAl));
-        if (turns > 1e6) throw new ArgumentException("匝数过大，请检查电感系数与保留率。");
-        double actual = effectiveAl * turns * turns / 1000;
+        var core = CoreFor(selected);
+        double turns = core.Turns, actual = core.MicroHenries;
         double peak = Math.Sqrt(2) * current + voltTime / actual / 2;
-        double flux = actual * peak / (turns * ring.Ae * count);
+        double flux = actual * peak / (turns * core.AreaMm2);
         double allowed = Read(Bmax, 10);
         if (page == 1) return new("建议绕制匝数", $"{turns} 匝", flux > allowed ? "磁密超限" : "",
             ("取整后电感量", $"{actual:F2} μH"), ("峰值电流上界", $"{peak:F2} A"),
-            ("估算峰值磁密 / 上限", $"{flux:F3} / {allowed:G4} T"), ("有效截面积", $"{ring.Ae * count:G6} mm²"));
+            ("估算峰值磁密 / 上限", $"{flux:F3} / {allowed:G4} T"), ("有效截面积", $"{core.AreaMm2:G6} mm²"));
 
-        double bare = Read(Bare, 20), coated = Read(Coated, 20);
-        if (coated < bare) throw new ArgumentException("单股含漆外径不能小于裸铜直径。");
-        int strands = (int)Read(Strands, 10000, true);
-        double area = Math.PI * bare * bare * strands / 4;
+        var (area, coated, strands) = ReadWire();
         double density = current / area, maxDensity = Read(Jmax, 1000);
-        double fill = 100 * turns * strands * Math.Pow(coated / ring.ID, 2), maxFill = Read(FillMax, 100);
+        double fill = 100 * turns * strands * Math.Pow(coated / SelectedRing.ID, 2), maxFill = Read(FillMax, 100);
         string problem = density > maxDensity && fill > maxFill ? "两项超限" : density > maxDensity ? "电流密度超限" : fill > maxFill ? "窗口超限" : "";
         return new("总铜截面积", $"{area:F3} mm²", problem, ("绕制匝数", $"{turns} 匝"),
             ("电流密度 / 上限", $"{density:F2} / {maxDensity:G4} A/mm²"), ("窗口占用率 / 上限", $"{fill:F1}% / {maxFill:G4}%"),

@@ -16,6 +16,8 @@ public partial class DeviceView : UserControl
     private int slot;
     private bool updating;
     private Plan Design { get => drafts[slot]; set => drafts[slot] = value; }
+    internal PowerDevice? AppliedHigh => PowerDevice.Find(Design.High.Applied);
+    internal PowerDevice? AppliedLine => PowerDevice.Find(Design.Line.Applied);
     private bool High => Design.IsHigh;
     private DeviceArm Arm
     {
