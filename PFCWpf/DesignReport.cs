@@ -21,5 +21,6 @@ internal sealed record DesignSection(string Title, string Metric, string? Value,
     params ReportField[] Fields)
 {
     public static DesignSection Pending(string title, string reason) => new(title, "", null, reason);
-    public string Status => Value == null ? "待完善" : Problem.Length == 0 ? "满足要求" : Problem;
+    public string SuccessStatus { get; init; } = "满足要求";
+    public string Status => Value == null ? "待完善" : Problem.Length == 0 ? SuccessStatus : Problem;
 }

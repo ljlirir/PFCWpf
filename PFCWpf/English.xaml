@@ -102,9 +102,9 @@
     <sys:String x:Key="Text.Hold">Hold-up time</sys:String>
     <sys:String x:Key="Text.Floor">Min. bus voltage</sys:String>
     <sys:String x:Key="Text.Single">Capacitance each</sys:String>
-    <sys:String x:Key="Text.Parallel">Parallel count</sys:String>
+    <sys:String x:Key="Text.Parallel">Installed count</sys:String>
     <sys:String x:Key="Text.Pieces">pcs</sys:String>
-    <sys:String x:Key="Text.HoldTip">Uses the larger of the ripple and hold-up requirements. Hold-up starts at rated output voltage.</sys:String>
+    <sys:String x:Key="Text.HoldTip">The larger requirement determines the ideal capacitance. Selection accounts for tolerance and ESR.</sys:String>
     <sys:String x:Key="Text.HighSource">HF current source</sys:String>
     <sys:String x:Key="Text.Estimate">CCM estimate</sys:String>
     <sys:String x:Key="Text.HighTip">High-frequency RMS ripple current of the bank</sys:String>
@@ -116,7 +116,7 @@
     <sys:String x:Key="Text.Wave">Waveform</sys:String>
     <sys:String x:Key="Text.Bus">Bus voltage</sys:String>
     <sys:String x:Key="Text.Low">LF current</sys:String>
-    <sys:String x:Key="Text.WaveTip">Only the second harmonic is shown. CCM ignores switching ripple. Measured HF current can be entered.</sys:String>
+    <sys:String x:Key="Text.WaveTip">The waveform shows twice the line frequency. Without a count, loss assumes one part carries all ripple current.</sys:String>
     <sys:String x:Key="Text.Rated">Voltage rating</sys:String>
     <sys:String x:Key="Text.Derating">Use the RMS rating at the actual frequency and temperature</sys:String>
     <sys:String x:Key="Text.Allowed">Ripple per part</sys:String>
@@ -125,11 +125,11 @@
     <sys:String x:Key="Text.ReserveTip">Voltage headroom as a fraction of rated voltage, checked at peak bus voltage</sys:String>
     <sys:String x:Key="Text.Reserve">Voltage margin</sys:String>
     <sys:String x:Key="Text.Match">Use suggested count</sys:String>
-    <sys:String x:Key="Text.PartsTip">Assumes equal sharing. Adjust ripple rating for temperature and frequency.</sys:String>
+    <sys:String x:Key="Text.PartsTip">Preview the suggested bank, then apply the count or enter your own to check it.</sys:String>
     <sys:String x:Key="Text.Effective">Required C</sys:String>
     <sys:String x:Key="Text.PreviewC">Capacitor</sys:String>
     <sys:String x:Key="Text.Example">Example</sys:String>
-    <sys:String x:Key="Text.CapacityCheck">Capacity check</sys:String>
+    <sys:String x:Key="Text.CapacityCheck">Requirements</sys:String>
     <sys:String x:Key="Text.HighArm">HF leg</sys:String>
     <sys:String x:Key="Text.LineArm">Line leg</sys:String>
     <sys:String x:Key="Text.ResetArm">Clear filters and the device applied to this leg</sys:String>

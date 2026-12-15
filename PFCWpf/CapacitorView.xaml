@@ -188,33 +188,6 @@
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8" ToolTip="{DynamicResource Text.Single}">
-                                        <TextBlock Width="145" Text="{DynamicResource Text.Single}" VerticalAlignment="Center"/>
-                                        <Border Style="{StaticResource Field}">
-                                            <DockPanel>
-                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
-                                                    <ComboBox x:Name="CapUnit" Width="66" SelectedIndex="0" Style="{StaticResource ParameterUnitComboBoxStyle}">
-                                                        <ComboBoxItem Content="μF"/>
-                                                        <ComboBoxItem Content="mF"/>
-                                                        <ComboBoxItem Content="nF"/>
-                                                        <ComboBoxItem Content="F"/>
-                                                    </ComboBox>
-                                                </Border>
-                                                <TextBox x:Name="Cap" AutomationProperties.Name="{DynamicResource Text.Single}" Style="{StaticResource InputTextBoxStyle}"/>
-                                            </DockPanel>
-                                        </Border>
-                                    </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8" ToolTip="{DynamicResource Text.Parallel}">
-                                        <TextBlock Width="145" Text="{DynamicResource Text.Parallel}" VerticalAlignment="Center"/>
-                                        <Border Style="{StaticResource Field}">
-                                            <DockPanel>
-                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
-                                                    <TextBlock Style="{StaticResource Unit}" Text="{DynamicResource Text.Pieces}"/>
-                                                </Border>
-                                                <TextBox x:Name="CountBox" AutomationProperties.Name="{DynamicResource Text.Parallel}" Style="{StaticResource InputTextBoxStyle}"/>
-                                            </DockPanel>
-                                        </Border>
-                                    </DockPanel>
                                     <TextBlock Text="{DynamicResource Text.HoldTip}" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
                                 </StackPanel>
                                 <StackPanel x:Name="RippleForm" Visibility="Collapsed">
@@ -272,7 +245,23 @@
                                     <TextBlock Text="{DynamicResource Text.WaveTip}" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
                                 </StackPanel>
                                 <StackPanel x:Name="SelectionForm" Visibility="Collapsed">
-                                    <DockPanel Height="39" Margin="0,0,0,8" ToolTip="{DynamicResource Text.Rated}">
+                                    <DockPanel Height="33" Margin="0,0,0,5" ToolTip="{DynamicResource Text.Single}">
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Single}" VerticalAlignment="Center"/>
+                                        <Border Style="{StaticResource Field}">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
+                                                    <ComboBox x:Name="CapUnit" Width="66" SelectedIndex="0" Style="{StaticResource ParameterUnitComboBoxStyle}">
+                                                        <ComboBoxItem Content="μF"/>
+                                                        <ComboBoxItem Content="mF"/>
+                                                        <ComboBoxItem Content="nF"/>
+                                                        <ComboBoxItem Content="F"/>
+                                                    </ComboBox>
+                                                </Border>
+                                                <TextBox x:Name="Cap" AutomationProperties.Name="{DynamicResource Text.Single}" Style="{StaticResource InputTextBoxStyle}"/>
+                                            </DockPanel>
+                                        </Border>
+                                    </DockPanel>
+                                    <DockPanel Height="33" Margin="0,0,0,5" ToolTip="{DynamicResource Text.Rated}">
                                         <TextBlock Width="145" Text="{DynamicResource Text.Rated}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
@@ -283,7 +272,7 @@
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8" ToolTip="{DynamicResource Text.Derating}">
+                                    <DockPanel Height="33" Margin="0,0,0,5" ToolTip="{DynamicResource Text.Derating}">
                                         <TextBlock Width="145" Text="{DynamicResource Text.Allowed}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
@@ -294,7 +283,7 @@
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8" ToolTip="{DynamicResource Text.ToleranceTip}">
+                                    <DockPanel Height="33" Margin="0,0,0,5" ToolTip="{DynamicResource Text.ToleranceTip}">
                                         <TextBlock Width="145" Text="{DynamicResource Text.Tolerance}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
@@ -305,7 +294,7 @@
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8" ToolTip="{DynamicResource Text.ReserveTip}">
+                                    <DockPanel Height="33" Margin="0,0,0,5" ToolTip="{DynamicResource Text.ReserveTip}">
                                         <TextBlock Width="145" Text="{DynamicResource Text.Reserve}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
@@ -316,7 +305,17 @@
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <Button x:Name="Match" Click="Match_Click" Height="39" Foreground="{StaticResource AccentBrush}" Background="#F1F6FF" BorderBrush="#BFD5F9" Cursor="Hand" Margin="0,0,0,8" Content="{DynamicResource Text.Match}"/>
+                                    <DockPanel Height="33" Margin="0,0,0,5" ToolTip="{DynamicResource Text.Parallel}">
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Parallel}" VerticalAlignment="Center"/>
+                                        <Border Style="{StaticResource Field}">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
+                                                    <TextBlock Style="{StaticResource Unit}" Text="{DynamicResource Text.Pieces}"/>
+                                                </Border>
+                                                <TextBox x:Name="CountBox" AutomationProperties.Name="{DynamicResource Text.Parallel}" Style="{StaticResource InputTextBoxStyle}"/>
+                                            </DockPanel>
+                                        </Border>
+                                    </DockPanel>
                                     <TextBlock Text="{DynamicResource Text.PartsTip}" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
                                 </StackPanel>
                             </Grid>
@@ -330,13 +329,29 @@
                         </Border>
                         <Grid Grid.Row="5" Margin="0,6,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                            <Button Click="Calculate_Click" Content="{DynamicResource Text.Recalculate}" Background="{StaticResource AccentBrush}" Foreground="White" FontSize="16" FontWeight="SemiBold" Cursor="Hand" BorderThickness="0"/>
+                            <Button x:Name="CalculateButton" Click="Calculate_Click" Content="{DynamicResource Text.Recalculate}" Background="{StaticResource AccentBrush}" Foreground="White" FontSize="16" FontWeight="SemiBold" Cursor="Hand" BorderThickness="0"/>
+                            <Button x:Name="Match" Click="Match_Click" Visibility="Collapsed" Content="{DynamicResource Text.Match}"
+                                    FontSize="15" FontWeight="SemiBold" BorderThickness="0">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter Property="Foreground" Value="#53677F"/>
+                                                <Setter Property="Cursor" Value="Arrow"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                             <Button Grid.Column="2" Click="Reset_Click" Content="{DynamicResource Text.Reset}" Background="White" BorderBrush="#B9C9DD" FontSize="16" Cursor="Hand" ToolTip="{DynamicResource Text.ResetTab}"/>
                         </Grid>
                     </Grid>
                 </Border>
                 <Grid Grid.Column="2">
-                    <Grid.RowDefinitions><RowDefinition Height="1.15*"/><RowDefinition Height="12"/><RowDefinition Height="0.85*"/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="1.10*"/><RowDefinition Height="12"/><RowDefinition Height="0.90*"/></Grid.RowDefinitions>
                     <Border Background="White" BorderBrush="{StaticResource BorderBrushLight}" BorderThickness="1" CornerRadius="11" Padding="16,12">
                         <Grid>
                             <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition/></Grid.RowDefinitions>
@@ -355,7 +370,7 @@
                     </Border>
                     <Border Grid.Row="2" Background="White" BorderBrush="{StaticResource BorderBrushLight}" BorderThickness="1" CornerRadius="11" Padding="16,12">
                         <Grid>
-                            <Grid.RowDefinitions><RowDefinition Height="35"/><RowDefinition/></Grid.RowDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="35"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <Border BorderBrush="#DCE4EF" BorderThickness="0,0,0,1" Padding="0,0,0,7">
                                 <DockPanel>
                                     <TextBlock Text="☷" FontSize="20" Foreground="{StaticResource AccentBrush}" Margin="0,0,9,0"/>
@@ -364,7 +379,7 @@
                                 </DockPanel>
                             </Border>
                             <UniformGrid x:Name="Rows" Grid.Row="1" Columns="1" Margin="3,2"/>
-                            <TextBlock x:Name="ErrorText" Grid.Row="1" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#AA490C" Margin="8,0"/>
+                            <TextBlock x:Name="ErrorText" Grid.Row="2" TextWrapping="Wrap" FontSize="12" Margin="3,4,3,0"/>
                         </Grid>
                     </Border>
                 </Grid>

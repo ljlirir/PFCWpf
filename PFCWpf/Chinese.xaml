@@ -102,9 +102,9 @@
     <sys:String x:Key="Text.Hold">要求保持时间</sys:String>
     <sys:String x:Key="Text.Floor">最低母线电压</sys:String>
     <sys:String x:Key="Text.Single">单只标称容量</sys:String>
-    <sys:String x:Key="Text.Parallel">并联数量</sys:String>
+    <sys:String x:Key="Text.Parallel">实际并联数量</sys:String>
     <sys:String x:Key="Text.Pieces">只</sys:String>
-    <sys:String x:Key="Text.HoldTip">取纹波和保持时间所需容量中的较大值。掉电从额定输出电压起算。</sys:String>
+    <sys:String x:Key="Text.HoldTip">取纹波和保持时间所需容量中的较大值。此处按理想电容计算，选型时再计入容量偏差和 ESR。</sys:String>
     <sys:String x:Key="Text.HighSource">高频电流来源</sys:String>
     <sys:String x:Key="Text.Estimate">CCM 估算</sys:String>
     <sys:String x:Key="Text.HighTip">整组电容的高频纹波电流有效值</sys:String>
@@ -116,7 +116,7 @@
     <sys:String x:Key="Text.Wave">波形显示</sys:String>
     <sys:String x:Key="Text.Bus">母线电压</sys:String>
     <sys:String x:Key="Text.Low">低频电流</sys:String>
-    <sys:String x:Key="Text.WaveTip">波形只显示二倍工频分量。CCM 估算忽略电感开关纹波，可填入实测高频电流。</sys:String>
+    <sys:String x:Key="Text.WaveTip">波形显示二倍工频分量。未填写并联数量时，损耗按一只电容承担全部纹波电流估算。</sys:String>
     <sys:String x:Key="Text.Rated">单只额定电压</sys:String>
     <sys:String x:Key="Text.Derating">请按实际频率与温度折算为允许的有效值</sys:String>
     <sys:String x:Key="Text.Allowed">单只允许纹波电流</sys:String>
@@ -125,11 +125,11 @@
     <sys:String x:Key="Text.ReserveTip">额定电压中预留的比例，按母线峰值校核</sys:String>
     <sys:String x:Key="Text.Reserve">预留耐压比例</sys:String>
     <sys:String x:Key="Text.Match">应用建议并联数量</sys:String>
-    <sys:String x:Key="Text.PartsTip">按同规格电容均流估算。允许纹波电流请按工作温度和频率折算。</sys:String>
+    <sys:String x:Key="Text.PartsTip">填写单只规格即可预览建议方案。可应用建议数量，也可手动输入实际并联数量进行校核。</sys:String>
     <sys:String x:Key="Text.Effective">所需有效容量</sys:String>
     <sys:String x:Key="Text.PreviewC">电容预览</sys:String>
     <sys:String x:Key="Text.Example">外观示例</sys:String>
-    <sys:String x:Key="Text.CapacityCheck">容量校核</sys:String>
+    <sys:String x:Key="Text.CapacityCheck">容量需求</sys:String>
     <sys:String x:Key="Text.HighArm">高频桥臂</sys:String>
     <sys:String x:Key="Text.LineArm">工频桥臂</sys:String>
     <sys:String x:Key="Text.ResetArm">清空当前桥臂的筛选条件和已应用器件</sys:String>
