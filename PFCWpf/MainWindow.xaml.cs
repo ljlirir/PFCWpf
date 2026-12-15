@@ -17,7 +17,36 @@ namespace PFCWpf
         public MainWindow()
         {
             InitializeComponent();
+            _dashboardView.ConditionsChanged += SyncConditions;
+            foreach (var picker in SchemePickers) picker.SelectionChanged += SchemeChanged;
+            _inductorView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
+            _capacitorView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
+            _deviceView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
             ShowView(_dashboardView, OverviewNavButton);
+        }
+
+        private ComboBox[] SchemePickers => [_dashboardView.Scheme, _inductorView.Scheme, _capacitorView.Scheme, _deviceView.Scheme];
+        private bool switchingScheme;
+
+        private void SchemeChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (switchingScheme || sender is not ComboBox { SelectedIndex: >= 0 } picker) return;
+            switchingScheme = true;
+            try
+            {
+                foreach (var other in SchemePickers) other.SelectedIndex = picker.SelectedIndex;
+            }
+            finally { switchingScheme = false; }
+            SyncConditions(_dashboardView.Conditions);
+        }
+
+        private void SyncConditions(PfcConditions conditions)
+        {
+            // Let every page finish switching its own draft before recalculating the new scheme.
+            if (switchingScheme || SchemePickers.Any(p => p.SelectedIndex != _dashboardView.Scheme.SelectedIndex)) return;
+            _inductorView.SetConditions(conditions);
+            _capacitorView.SetConditions(conditions);
+            _deviceView.SetConditions(conditions);
         }
 
         private void OverviewNavButton_Click(object sender, RoutedEventArgs e) => ShowView(_dashboardView, OverviewNavButton);
