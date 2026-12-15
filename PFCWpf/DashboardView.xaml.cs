@@ -1,4 +1,3 @@
-using Microsoft.Win32;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -21,7 +20,7 @@ public partial class DashboardView : UserControl
     internal event Action<PfcConditions>? ConditionsChanged;
     private static readonly Brush Ready = new SolidColorBrush(Color.FromRgb(10, 161, 91));
     private static readonly Brush Pending = new SolidColorBrush(Color.FromRgb(113, 129, 153));
-    private static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PFC Design");
+    internal static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PFC Design");
     private string FileName => Path.Combine(Folder, $"Dashboard-{(char)('A' + slot)}.json");
 
     public DashboardView()
@@ -149,31 +148,18 @@ public partial class DashboardView : UserControl
         { MessageBox.Show(ex.Message, "无法载入设计总览"); }
     }
 
-    private void Save_Click(object sender, RoutedEventArgs e) => WriteOverview(false);
-    private void Export_Click(object sender, RoutedEventArgs e) => WriteOverview(true);
-    private void WriteOverview(bool export)
+    internal PfcConditions ReportConditions() => CheckedOverview(Capture());
+
+    private void Save_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             var data = Capture();
-            var c = CheckedOverview(data);
+            CheckedOverview(data);
             Directory.CreateDirectory(Folder);
-            if (!export)
-            {
-                File.WriteAllText(FileName, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }), Encoding.UTF8);
-                Restore.Visibility = Visibility.Visible;
-                MessageBox.Show($"已保存总览参数至 {FileName}", "保存方案");
-                return;
-            }
-            var name = $"设计总览-方案{(char)('A' + slot)}";
-            var picker = new SaveFileDialog { InitialDirectory = Folder, FileName = name + ".txt", Filter = "文本报告|*.txt" };
-            if (picker.ShowDialog() != true) return;
-            var report = new StringBuilder().AppendLine($"{name} · {c.Mode}")
-                .AppendLine(c.Summary)
-                .AppendLine($"额定输出功率 {PfcConditions.Value(c.Watts, "W")}，效率 {PfcConditions.Value(c.Efficiency * 100, "%")}，功率因数 {c.PowerFactor?.ToString("G8") ?? "—"}")
-                .AppendLine($"输入功率 {PfcConditions.Value(c.InputWatts, "W", "F2")}，输入电流有效值 {PfcConditions.Value(c.InputRms, "A", "F2")}")
-                .AppendLine($"输出电流 {PfcConditions.Value(c.OutputAmps, "A", "F2")}，预计总损耗 {PfcConditions.Value(c.LossWatts, "W", "F2")}");
-            File.WriteAllText(picker.FileName, report.ToString(), Encoding.UTF8);
+            File.WriteAllText(FileName, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }), Encoding.UTF8);
+            Restore.Visibility = Visibility.Visible;
+            MessageBox.Show($"已保存总览参数至 {FileName}", "保存方案");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         { MessageBox.Show(ex.Message, "设计总览", MessageBoxButton.OK, MessageBoxImage.Warning); }

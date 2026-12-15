@@ -1,7 +1,5 @@
-﻿using Microsoft.Win32;
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
-using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -345,40 +343,41 @@ public partial class CapacitorView : UserControl
         }
     }
 
-    private string Report(CapacitorBank b)
+    internal DesignSection[] ReportSections()
     {
-        var report = new StringBuilder().AppendLine($"电容设计 · 方案 {(char)('A' + slot)} · {supply.Mode}")
-            .AppendLine($"{supply.Summary}，额定输出功率 {b.Bus.Watts} W")
-            .AppendLine($"纹波上限 {b.Limit:G6} V，保持时间要求 {b.HoldSeconds * 1000:G6} ms，最低母线电压 {b.Floor:G6} V")
-            .AppendLine($"{b.Count} 只并联，单只 {b.SingleFarads * 1e6:G6} μF / {b.RatedVolts} V，允许纹波电流 {b.RatedAmps} A")
-            .AppendLine($"负偏差 {Tolerance.Text}%，预留耐压 {Reserve.Text}%，单只低频 / 高频 ESR 为 {LowEsr.Text} / {HighEsr.Text} mΩ")
-            .AppendLine($"整组高频电流 {b.HighRms:F4} A（{(b.MeasuredHigh == null ? "CCM 估算" : "手动输入")}）");
-        for (int page = 0; page < 3; page++)
+        CapacitorBank bank;
+        try { bank = Calculate(); }
+        catch (ArgumentException ex)
         {
-            var c = Inspect(b, page);
-            report.AppendLine().AppendLine($"{c.Metric}  {c.Value}  ·  {(c.Problem == "" ? "满足要求" : c.Problem)}");
-            foreach (var (label, value, ok) in c.Lines) report.AppendLine($"{label}  {value}{(ok ? "" : "  [未通过]")}");
+            return sections.Select(s => DesignSection.Pending(s.Name, ex.Message)).ToArray();
         }
-        return report.AppendLine("单相升压 PFC，按均流及最低容量估算。掉电从额定输出电压开始，母线纹波及耐压校核只计二倍工频分量。").ToString();
+        DesignSection Section(int page)
+        {
+            var check = Inspect(bank, page);
+            ReportField[] inputs = page switch
+            {
+                0 => [new("单只标称容量", $"{bank.SingleFarads * 1e6:G6} μF"), new("并联数量", $"{bank.Count} 只"),
+                      new("要求保持时间", $"{bank.HoldSeconds * 1000:G6} ms"), new("最低母线电压", $"{bank.Floor:G6} V")],
+                1 => [new("高频电流有效值", $"{bank.HighRms:F2} A"), new("高频电流来源", bank.MeasuredHigh == null ? "CCM 估算" : "手动指定"),
+                      new("单只低频 ESR", $"{bank.RippleData.LowOhms * 1000:G6} mΩ"), new("单只高频 ESR", $"{bank.RippleData.HighOhms * 1000:G6} mΩ")],
+                _ => [new("单只额定电压", $"{bank.RatedVolts:G6} V"), new("预留耐压比例", $"{bank.Reserve * 100:G6}%"),
+                      new("容量负偏差", $"{bank.Tolerance * 100:G6}%"), new("单只允许纹波电流", $"{bank.RatedAmps:G6} A")]
+            };
+            return new(sections[page].Name, check.Metric, check.Value, check.Problem,
+                [.. inputs, .. check.Lines.Select(r => new ReportField(r.Label, r.Value, r.Ok))]);
+        }
+        return Enumerable.Range(0, sections.Length).Select(Section).ToArray();
     }
 
-    private void Save_Click(object sender, RoutedEventArgs e) => WriteDesign(false);
-    private void Export_Click(object sender, RoutedEventArgs e) => WriteDesign(true);
-    private void WriteDesign(bool export)
+    private void Save_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            var bank = Calculate();
+            Calculate();
             Directory.CreateDirectory(Folder);
-            if (!export)
-            {
-                File.WriteAllText(FileName, JsonSerializer.Serialize(Capture(), new JsonSerializerOptions { WriteIndented = true }));
-                Restore.Visibility = Visibility.Visible;
-                MessageBox.Show($"已保存至 {FileName}", "保存方案");
-                return;
-            }
-            var picker = new SaveFileDialog { InitialDirectory = Folder, FileName = $"电容设计-方案{(char)('A' + slot)}.txt", Filter = "文本报告|*.txt" };
-            if (picker.ShowDialog() == true) File.WriteAllText(picker.FileName, Report(bank), Encoding.UTF8);
+            File.WriteAllText(FileName, JsonSerializer.Serialize(Capture(), new JsonSerializerOptions { WriteIndented = true }));
+            Restore.Visibility = Visibility.Visible;
+            MessageBox.Show($"已保存至 {FileName}", "保存方案");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         { MessageBox.Show(ex.Message, "电容设计", MessageBoxButton.OK, MessageBoxImage.Warning); }

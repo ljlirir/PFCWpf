@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿using Microsoft.Win32;
+using System.IO;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
@@ -18,6 +20,7 @@ namespace PFCWpf
         {
             InitializeComponent();
             _dashboardView.ConditionsChanged += SyncConditions;
+            _dashboardView.ExportReportButton.Click += ExportReport_Click;
             foreach (var picker in SchemePickers) picker.SelectionChanged += SchemeChanged;
             _inductorView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
             _capacitorView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
@@ -51,12 +54,53 @@ namespace PFCWpf
             if (PageHost.Content == _lossView) RefreshLosses();
         }
 
+        private PowerLosses CalculateLosses(PfcConditions conditions) =>
+            PowerLosses.Calculate(conditions, _deviceView.AppliedHigh, _deviceView.AppliedLine,
+                _inductorView.ReadCore, _inductorView.ReadWinding, _capacitorView.ReadRipple);
+
         private void RefreshLosses()
         {
             var conditions = _dashboardView.Conditions;
-            var losses = PowerLosses.Calculate(conditions, _deviceView.AppliedHigh, _deviceView.AppliedLine,
-                _inductorView.ReadCore, _inductorView.ReadWinding, _capacitorView.ReadRipple);
-            _lossView.Display(conditions, losses);
+            _lossView.Display(conditions, CalculateLosses(conditions));
+        }
+
+        // Read the active drafts on the UI thread. Export never depends on which tabs were visited.
+        private DesignReport CaptureReport()
+        {
+            var conditions = _dashboardView.ReportConditions();
+            int slot = _dashboardView.Scheme.SelectedIndex;
+            if (slot < 0 || switchingScheme || SchemePickers.Any(p => p.SelectedIndex != slot))
+                throw new InvalidOperationException("请等待方案切换完成后再导出。");
+            return new((char)('A' + slot), DateTime.Now, conditions,
+                _inductorView.ReportSections(), _capacitorView.ReportSections(),
+                _deviceView.ReportArm(true), _deviceView.ReportArm(false), CalculateLosses(conditions));
+        }
+
+        private async void ExportReport_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var report = CaptureReport();
+                Directory.CreateDirectory(DashboardView.Folder);
+                var picker = new SaveFileDialog
+                {
+                    Title = "导出 PFC 设计报告", InitialDirectory = DashboardView.Folder,
+                    FileName = $"PFC设计报告-方案{report.Scheme}-{report.Created:yyyyMMdd-HHmmss}.pdf",
+                    Filter = "PDF 文档 (*.pdf)|*.pdf", DefaultExt = ".pdf", AddExtension = true, OverwritePrompt = true
+                };
+                if (picker.ShowDialog(this) != true) return;
+                string path = picker.FileName;
+                if (!string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase))
+                    throw new ArgumentException("请使用 .pdf 扩展名保存报告。");
+                _dashboardView.ExportReportButton.IsEnabled = false;
+                await Task.Run(() => ReportPdf.Save(report, path));
+                MessageBox.Show(this, $"方案 {report.Scheme} 的设计报告已导出至：\n{path}", "导出报告");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.GetBaseException().Message, "无法导出 PDF 报告", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            finally { _dashboardView.ExportReportButton.IsEnabled = true; }
         }
 
         private void OverviewNavButton_Click(object sender, RoutedEventArgs e) => ShowView(_dashboardView, OverviewNavButton);

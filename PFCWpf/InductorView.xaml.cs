@@ -1,7 +1,5 @@
-﻿using Microsoft.Win32;
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
-using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -150,13 +148,13 @@ public partial class InductorView : UserControl
         return new(current, wire.Area, wire.Coated, !string.IsNullOrWhiteSpace(Rms.Text));
     }
 
-    private Check Calculate(int page)
+    private Check Calculate(int page, bool updateSelection = false)
     {
         double voltTime = PeakVoltTime();
         double limit = Read(Limit) * IScale;
         double minimum = voltTime / limit;
         double selected = SelectedInductance(voltTime);
-        if (Auto.IsChecked == true && page == Page) L.Text = (selected / LScale).ToString("G12");
+        if (updateSelection && Auto.IsChecked == true) L.Text = (selected / LScale).ToString("G12");
         double ripple = voltTime / selected;
         bool reverse = Method.SelectedIndex == 1;
         if (page == 0) return new(reverse ? "最大纹波峰峰值" : "最小电感量", reverse ? $"{ripple:F2} A" : $"{minimum:F2} μH",
@@ -236,7 +234,7 @@ public partial class InductorView : UserControl
                 if (L.IsReadOnly) L.Clear();
                 return;
             }
-            var check = Calculate(page);
+            var check = Calculate(page, updateSelection: true);
             if (page == 1) DrawCore();
             if (page == 2) DrawWires();
             Metric.Text = check.Metric;
@@ -324,34 +322,43 @@ public partial class InductorView : UserControl
         }
     }
 
-    private void Save_Click(object sender, RoutedEventArgs e) => WriteDesign(false);
-    private void Export_Click(object sender, RoutedEventArgs e) => WriteDesign(true);
-    private void WriteDesign(bool export)
+    internal DesignSection[] ReportSections()
+    {
+        DesignSection Section(int page)
+        {
+            string title = sections[page].Name;
+            try
+            {
+                var check = Calculate(page);
+                ReportField[] inputs = page switch
+                {
+                    0 => [new("计算方式", (string)Method.SelectedItem),
+                          new("电感取值", Auto.IsChecked == true ? "自动推荐" : "手动指定"),
+                          new("工作模式", supply.Mode)],
+                    1 => [new("磁芯型号", SelectedRing.Code), new("叠加数量", $"{Read(StackCount)} 片"),
+                          new("单片标称 AL", $"{Read(Al):G6} nH/匝²"), new("偏置后 AL 保留率", $"{Read(Retention):G6}%")],
+                    _ => [new("裸铜 / 含漆直径", $"{Read(Bare):G6} / {Read(Coated):G6} mm"),
+                          new("并绕股数", $"{Read(Strands)} 股"),
+                          new("输入电流有效值", $"{InputCurrent():F2} A"),
+                          new("电流来源", string.IsNullOrWhiteSpace(Rms.Text) ? "设计总览" : "手动指定")]
+                };
+                return new(title, check.Metric, check.Value, check.Problem,
+                    [.. inputs, .. check.Rows.Select(r => new ReportField(r.Label, r.Value))]);
+            }
+            catch (ArgumentException ex) { return DesignSection.Pending(title, ex.Message); }
+        }
+        return Enumerable.Range(0, sections.Length).Select(Section).ToArray();
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            var checks = Enumerable.Range(0, 3).Select(Calculate).ToArray();
+            for (int page = 0; page < sections.Length; page++) Calculate(page);
             Directory.CreateDirectory(Folder);
-            if (!export)
-            {
-                File.WriteAllText(FileName, JsonSerializer.Serialize(Capture(), new JsonSerializerOptions { WriteIndented = true }));
-                Restore.Visibility = Visibility.Visible;
-                MessageBox.Show($"已保存至 {FileName}", "保存方案");
-                return;
-            }
-            var picker = new SaveFileDialog { InitialDirectory = Folder, FileName = $"电感设计-方案{(char)('A' + slot)}.txt", Filter = "文本报告|*.txt" };
-            if (picker.ShowDialog() != true) return;
-            var report = new StringBuilder().AppendLine($"电感设计 · 方案 {(char)('A' + slot)} · {supply.Mode}")
-                .AppendLine($"{supply.Summary}，输入有效电流 {InputCurrent():G8} A")
-                .AppendLine($"磁芯 {SelectedRing.Code} × {StackCount.Text}，单片 AL {Al.Text} nH/匝²，偏置保留率 {Retention.Text}%")
-                .AppendLine($"裸铜直径 {Bare.Text} mm，含漆外径 {Coated.Text} mm，并绕 {Strands.Text} 股");
-            foreach (var check in checks)
-            {
-                report.AppendLine().AppendLine($"{check.Metric}  {check.Value}  ·  {(check.Problem == "" ? "满足要求" : check.Problem)}");
-                foreach (var (label, value) in check.Rows) report.AppendLine($"{label}  {value}");
-            }
-            report.AppendLine("磁密按给定偏置保留率估算。窗口占用计入漆层，未计绕制间隙。");
-            File.WriteAllText(picker.FileName, report.ToString(), Encoding.UTF8);
+            File.WriteAllText(FileName, JsonSerializer.Serialize(Capture(), new JsonSerializerOptions { WriteIndented = true }));
+            Restore.Visibility = Visibility.Visible;
+            MessageBox.Show($"已保存至 {FileName}", "保存方案");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         { MessageBox.Show(ex.Message, "电感设计", MessageBoxButton.OK, MessageBoxImage.Warning); }

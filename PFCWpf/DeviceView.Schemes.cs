@@ -1,5 +1,4 @@
-﻿using Microsoft.Win32;
-using System.IO;
+﻿using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
@@ -78,57 +77,27 @@ public partial class DeviceView
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         { MessageBox.Show(ex.Message, "无法保存方案"); }
     }
-    private string Report()
-    {
-        Validate(Design, OutputVoltage);
-        var report = new StringBuilder().AppendLine($"器件选型 · 方案 {Letter}");
-        report.AppendLine($"{supply.Summary}，工作模式 {supply.Mode}。");
-        if (supply.Output.HasValue) report.AppendLine($"总览耐压初筛下限：{supply.Output:G8} V。");
-        report.AppendLine("电流为壳温 25 °C 时的连续电流。导通电阻取结温 25 °C 时的最大值，饱和压降和栅极电荷取原厂典型值。");
-        foreach (bool high in new[] { true, false })
-        {
-            var a = high ? Design.High : Design.Line;
-            var matches = a.Matches(high, OutputVoltage);
-            report.AppendLine().AppendLine(high ? "高频桥臂" : "工频桥臂");
-            if (PowerDevice.Find(a.Applied) is PowerDevice d)
-            {
-                report.AppendLine($"已应用 {d.Model}  ·  {d.Family}  ·  {d.Package}")
-                    .AppendLine($"耐压 {d.Volts} V，连续电流 {d.Amps} A，{d.ConductionName} {d.ConductionText}，典型栅极电荷 {d.GateCharge} nC。")
-                    .AppendLine($"英飞凌原厂资料  {d.Source}");
-                if (!matches.Contains(d)) report.AppendLine("已应用型号不在当前筛选结果中。");
-                if (d.CurrentNote != null) report.AppendLine(d.CurrentNote);
-            }
-            else report.AppendLine("未应用器件");
-            report.AppendLine($"当前筛选条件  {a.Family}，{a.Package}");
-            void Add(string label, string value, string unit)
-            {
-                if (!string.IsNullOrWhiteSpace(value)) report.AppendLine($"{label}  {value} {unit}");
-            }
-            Add("最低耐压", a.Voltage, a.VoltageUnit == 0 ? "V" : "kV");
-            Add("最小连续电流", a.Current, a.CurrentUnit == 0 ? "A" : "mA");
-            bool igbt = a.Family == PowerDevice.Igbt;
-            Add(igbt ? "典型饱和压降上限" : "最大导通电阻", a.Limit, igbt ? "V" : "mΩ");
-            Add(high ? "典型栅极电荷上限" : "参考结温", a.Characteristic, high ? "nC" : "°C");
-            report.AppendLine($"候选器件共 {matches.Length} 款");
-            foreach (var part in matches)
-            {
-                report.AppendLine($"  {part.Model}  {part.Volts} V  {part.Amps} A  {part.ConductionText}  {part.GateCharge} nC  {part.Package}");
-                if (part.CurrentNote != null && part.Model != a.Applied) report.AppendLine($"    {part.CurrentNote}");
-            }
-        }
-        return report.ToString();
-    }
 
-    private void Export_Click(object sender, RoutedEventArgs e)
+    internal ArmReport ReportArm(bool high)
     {
+        var arm = high ? Design.High : Design.Line;
+        var applied = high ? AppliedHigh : AppliedLine;
         try
         {
-            string text = Report();
-            Directory.CreateDirectory(Folder);
-            var picker = new SaveFileDialog { InitialDirectory = Folder, FileName = $"器件选型-方案{Letter}.txt", Filter = "文本报告|*.txt" };
-            if (picker.ShowDialog() == true) File.WriteAllText(picker.FileName, text, Encoding.UTF8);
+            var matches = arm.Matches(high, OutputVoltage);
+            var filters = new List<string> { arm.Family, arm.Package };
+            void Add(string label, string value, string unit)
+            {
+                if (DeviceArm.TryNumber(value, out var n)) filters.Add($"{label} {n:G6} {unit}");
+            }
+            Add("耐压 ≥", arm.Voltage, arm.VoltageUnit == 0 ? "V" : "kV");
+            Add("电流 ≥", arm.Current, arm.CurrentUnit == 0 ? "A" : "mA");
+            bool igbt = arm.Family == PowerDevice.Igbt;
+            Add(igbt ? "压降 ≤" : "电阻 ≤", arm.Limit, igbt ? "V" : "mΩ");
+            Add(high ? "栅极电荷 ≤" : "参考结温", arm.Characteristic, high ? "nC" : "°C");
+            string? warning = applied == null ? "未应用" : !matches.Contains(applied) ? "已选型号不匹配" : null;
+            return new(applied, string.Join("  /  ", filters), warning);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        { MessageBox.Show(ex.Message, "无法导出报告"); }
+        catch (ArgumentException ex) { return new(applied, ex.Message, "请检查筛选条件"); }
     }
 }
