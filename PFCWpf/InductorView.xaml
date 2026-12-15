@@ -173,7 +173,7 @@
                                 <Border Grid.Column="1" BorderBrush="#C9D5E4" BorderThickness="1" CornerRadius="7">
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="55" /></Grid.ColumnDefinitions>
-                                        <TextBox Text="5.00" Style="{StaticResource InputTextBoxStyle}" />
+                                        <TextBox Style="{StaticResource InputTextBoxStyle}" />
                                         <Border Grid.Column="1" Background="#EDF2F8" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0" CornerRadius="0,6,6,0">
                                             <ComboBox Style="{StaticResource ParameterUnitComboBoxStyle}" SelectedIndex="0">
                                                 <ComboBoxItem Content="A" />
@@ -198,7 +198,7 @@
                                 <Border Grid.Column="1" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5" CornerRadius="7">
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="65" /></Grid.ColumnDefinitions>
-                                        <TextBox Text="330" Style="{StaticResource InputTextBoxStyle}" />
+                                        <TextBox Style="{StaticResource InputTextBoxStyle}" />
                                         <Border Grid.Column="1" Background="#EDF2F8" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0" CornerRadius="0,6,6,0">
                                             <ComboBox Style="{StaticResource ParameterUnitComboBoxStyle}" SelectedIndex="0">
                                                 <ComboBoxItem Content="μH" />

@@ -157,8 +157,8 @@
                         </Grid.RowDefinitions>
                         <Grid Grid.Row="0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-                                <Button Content="高频桥臂" Foreground="{StaticResource AccentBrush}" FontSize="16" FontWeight="Bold" Background="Transparent" BorderThickness="0,0,0,3" BorderBrush="{StaticResource AccentBrush}" Padding="10,0,10,8" Margin="0,0,10,0" />
-                                <Button Content="工频桥臂" Foreground="#65758A" FontSize="16" Background="Transparent" BorderThickness="0" Padding="10,0,10,8" />
+                                <Button x:Name="HighFrequencyArmButton" Content="高频桥臂" Foreground="{StaticResource AccentBrush}" FontSize="16" FontWeight="Bold" Background="Transparent" BorderThickness="0,0,0,3" BorderBrush="{StaticResource AccentBrush}" Padding="10,0,10,8" Margin="0,0,10,0" Click="HighFrequencyArmButton_Click" />
+                                <Button x:Name="LowFrequencyArmButton" Content="工频桥臂" Foreground="#65758A" FontSize="16" Background="Transparent" BorderThickness="0" Padding="10,0,10,8" Click="LowFrequencyArmButton_Click" />
                             </StackPanel>
                             <Button Content="◴  重置" HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Foreground="#44546A" FontSize="14" Padding="8,2" />
                         </Grid>
@@ -176,7 +176,7 @@
                                 <RowDefinition Height="46" />
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="器件类型" VerticalAlignment="Center" FontSize="14" />
-                            <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource FilterComboBoxStyle}" SelectedIndex="0" Margin="0,0,10,0">
+                            <ComboBox x:Name="DeviceTypeComboBox" Grid.Row="0" Grid.Column="1" Style="{StaticResource FilterComboBoxStyle}" SelectedIndex="0" Margin="0,0,10,0">
                                 <ComboBoxItem Content="SiC MOSFET" />
                                 <ComboBoxItem Content="GaN HEMT" />
                                 <ComboBoxItem Content="硅 MOSFET" />
@@ -190,20 +190,20 @@
 
                             <TextBlock Grid.Row="1" Grid.Column="0" Text="最低耐压" VerticalAlignment="Center" FontSize="14" />
                             <Border Grid.Row="1" Grid.Column="1" BorderBrush="#C9D5E4" BorderThickness="1" CornerRadius="7" Margin="0,3,10,3">
-                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions><TextBox Text="650" BorderThickness="0" Padding="9,0" FontSize="15" VerticalContentAlignment="Center"/><Border Grid.Column="1" Background="#EDF2F8" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0"><ComboBox Style="{StaticResource ParameterUnitComboBoxStyle}" SelectedIndex="0"><ComboBoxItem Content="V"/><ComboBoxItem Content="kV"/></ComboBox></Border></Grid>
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions><TextBox BorderThickness="0" Padding="9,0" FontSize="15" VerticalContentAlignment="Center"/><Border Grid.Column="1" Background="#EDF2F8" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0"><ComboBox Style="{StaticResource ParameterUnitComboBoxStyle}" SelectedIndex="0"><ComboBoxItem Content="V"/><ComboBoxItem Content="kV"/></ComboBox></Border></Grid>
                             </Border>
                             <TextBlock Grid.Row="1" Grid.Column="2" Text="最小额定电流" VerticalAlignment="Center" FontSize="14" Margin="4,0,0,0" />
                             <Border Grid.Row="1" Grid.Column="3" BorderBrush="#C9D5E4" BorderThickness="1" CornerRadius="7" Margin="0,3,0,3">
-                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions><TextBox Text="30" BorderThickness="0" Padding="9,0" FontSize="15" VerticalContentAlignment="Center"/><Border Grid.Column="1" Background="#EDF2F8" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0"><ComboBox Style="{StaticResource ParameterUnitComboBoxStyle}" SelectedIndex="0"><ComboBoxItem Content="A"/><ComboBoxItem Content="mA"/></ComboBox></Border></Grid>
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions><TextBox BorderThickness="0" Padding="9,0" FontSize="15" VerticalContentAlignment="Center"/><Border Grid.Column="1" Background="#EDF2F8" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0"><ComboBox Style="{StaticResource ParameterUnitComboBoxStyle}" SelectedIndex="0"><ComboBoxItem Content="A"/><ComboBoxItem Content="mA"/></ComboBox></Border></Grid>
                             </Border>
 
                             <TextBlock Grid.Row="2" Grid.Column="0" Text="最大导通电阻" VerticalAlignment="Center" FontSize="14" />
                             <Border Grid.Row="2" Grid.Column="1" BorderBrush="#C9D5E4" BorderThickness="1" CornerRadius="7" Margin="0,3,10,3">
-                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions><TextBox Text="60" BorderThickness="0" Padding="9,0" FontSize="15" VerticalContentAlignment="Center"/><Border Grid.Column="1" Background="#EDF2F8" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0"><TextBlock Text="mΩ" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></Grid>
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions><TextBox BorderThickness="0" Padding="9,0" FontSize="15" VerticalContentAlignment="Center"/><Border Grid.Column="1" Background="#EDF2F8" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0"><TextBlock Text="mΩ" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></Grid>
                             </Border>
-                            <TextBlock Grid.Row="2" Grid.Column="2" Text="最大栅极电荷" VerticalAlignment="Center" FontSize="14" Margin="4,0,0,0" />
+                            <TextBlock x:Name="CharacteristicLabel" Grid.Row="2" Grid.Column="2" Text="最大栅极电荷" VerticalAlignment="Center" FontSize="14" Margin="4,0,0,0" />
                             <Border Grid.Row="2" Grid.Column="3" BorderBrush="#C9D5E4" BorderThickness="1" CornerRadius="7" Margin="0,3,0,3">
-                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions><TextBox Text="80" BorderThickness="0" Padding="9,0" FontSize="15" VerticalContentAlignment="Center"/><Border Grid.Column="1" Background="#EDF2F8" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0"><TextBlock Text="nC" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></Grid>
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions><TextBox BorderThickness="0" Padding="9,0" FontSize="15" VerticalContentAlignment="Center"/><Border Grid.Column="1" Background="#EDF2F8" BorderBrush="#CFD9E7" BorderThickness="1,0,0,0"><TextBlock x:Name="CharacteristicUnitText" Text="nC" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></Grid>
                             </Border>
                         </Grid>
                         <Button Grid.Row="3" Content="▽  筛选器件" Background="{StaticResource AccentBrush}" Foreground="White" BorderThickness="0" FontSize="16" FontWeight="SemiBold" />
