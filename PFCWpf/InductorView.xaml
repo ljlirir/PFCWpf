@@ -25,6 +25,19 @@
             <Setter Property="Cursor" Value="Hand" />
         </Style>
 
+        <Style x:Key="CompactButton" TargetType="Button">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="#1D5DC6"/>
+            <Setter Property="Background" Value="#F1F6FF"/>
+            <Setter Property="BorderBrush" Value="#BED3F4"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="#788798"/>
+                    <Setter Property="Cursor" Value="Arrow"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="InputTextBoxStyle" TargetType="TextBox">
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
@@ -213,11 +226,12 @@
                                     <TextBlock Text="{DynamicResource Text.InductorTip}" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
                                 </StackPanel>
                                 <StackPanel x:Name="CoreForm" Visibility="Collapsed">
-                                    <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="{DynamicResource Text.CoreModel}" VerticalAlignment="Center"/>
-                                        <ComboBox x:Name="Core" FontSize="14" Style="{StaticResource InputComboBoxStyle}"/>
+                                    <DockPanel Height="33" Margin="0,0,0,5">
+                                        <TextBlock Width="104" Text="{DynamicResource Text.CoreModel}" VerticalAlignment="Center"/>
+                                        <Button x:Name="OpenSearch" DockPanel.Dock="Right" Margin="5,0,0,0" Padding="9,0" Content="{DynamicResource Text.FindCore}" Click="OpenSearch_Click" Style="{StaticResource CompactButton}"/>
+                                        <ComboBox x:Name="Core" FontSize="13" DisplayMemberPath="Name" AutomationProperties.Name="{DynamicResource Text.CoreModel}" Style="{StaticResource InputComboBoxStyle}"/>
                                     </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8">
+                                    <DockPanel Height="33" Margin="0,0,0,5">
                                         <TextBlock Width="145" Text="{DynamicResource Text.StackCount}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
@@ -228,18 +242,30 @@
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8">
+                                    <DockPanel Height="33" Margin="0,0,0,5">
                                         <TextBlock Width="145" Text="{DynamicResource Text.Al}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
                                                 <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
                                                     <TextBlock Style="{StaticResource Unit}" Text="{DynamicResource Text.AlUnit}"/>
                                                 </Border>
-                                                <TextBox x:Name="Al" AutomationProperties.Name="{DynamicResource Text.Al}" Style="{StaticResource InputTextBoxStyle}"/>
+                                                <Grid>
+                                                    <TextBox x:Name="Al" AutomationProperties.Name="{DynamicResource Text.Al}" Style="{StaticResource InputTextBoxStyle}"/>
+                                                    <TextBlock x:Name="CatalogAl" IsHitTestVisible="False" Margin="11,0,0,0" VerticalAlignment="Center" Foreground="#526784"/>
+                                                </Grid>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8">
+                                    <DockPanel Height="33" Margin="0,0,0,5">
+                                        <TextBlock Width="145" Text="{DynamicResource Text.BiasSource}" VerticalAlignment="Center"/>
+                                        <Border Style="{StaticResource Field}" Background="#F1F5FA">
+                                            <UniformGrid Columns="2">
+                                                <RadioButton x:Name="AutoBias" Style="{StaticResource Choice}" Content="{DynamicResource Text.Curve}"/>
+                                                <RadioButton x:Name="ManualBias" Style="{StaticResource Choice}" Content="{DynamicResource Text.Manual}"/>
+                                            </UniformGrid>
+                                        </Border>
+                                    </DockPanel>
+                                    <DockPanel Height="33" Margin="0,0,0,5">
                                         <TextBlock Width="145" Text="{DynamicResource Text.Retention}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
@@ -250,7 +276,7 @@
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8">
+                                    <DockPanel Height="33" Margin="0,0,0,5">
                                         <TextBlock Width="145" Text="{DynamicResource Text.FluxLimit}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
@@ -261,43 +287,10 @@
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <TextBlock Text="{DynamicResource Text.BiasTip}" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
+                                    <TextBlock x:Name="BiasInfo" ToolTip="{DynamicResource Text.BiasTip}" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
                                 </StackPanel>
                                 <StackPanel x:Name="WireForm" Visibility="Collapsed">
-                                    <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="{DynamicResource Text.Bare}" VerticalAlignment="Center"/>
-                                        <Border Style="{StaticResource Field}">
-                                            <DockPanel>
-                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
-                                                    <TextBlock Style="{StaticResource Unit}" Text="mm"/>
-                                                </Border>
-                                                <TextBox x:Name="Bare" AutomationProperties.Name="{DynamicResource Text.Bare}" Style="{StaticResource InputTextBoxStyle}"/>
-                                            </DockPanel>
-                                        </Border>
-                                    </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="{DynamicResource Text.Coated}" VerticalAlignment="Center"/>
-                                        <Border Style="{StaticResource Field}">
-                                            <DockPanel>
-                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
-                                                    <TextBlock Style="{StaticResource Unit}" Text="mm"/>
-                                                </Border>
-                                                <TextBox x:Name="Coated" AutomationProperties.Name="{DynamicResource Text.Coated}" Style="{StaticResource InputTextBoxStyle}"/>
-                                            </DockPanel>
-                                        </Border>
-                                    </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="{DynamicResource Text.Strands}" VerticalAlignment="Center"/>
-                                        <Border Style="{StaticResource Field}">
-                                            <DockPanel>
-                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
-                                                    <TextBlock Style="{StaticResource Unit}" Text="{DynamicResource Text.StrandUnit}"/>
-                                                </Border>
-                                                <TextBox x:Name="Strands" AutomationProperties.Name="{DynamicResource Text.Strands}" Style="{StaticResource InputTextBoxStyle}"/>
-                                            </DockPanel>
-                                        </Border>
-                                    </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8">
+                                    <DockPanel Height="33" Margin="0,0,0,5">
                                         <TextBlock Width="145" Text="{DynamicResource Text.Jmax}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
@@ -308,7 +301,7 @@
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8">
+                                    <DockPanel Height="33" Margin="0,0,0,5">
                                         <TextBlock Width="145" Text="{DynamicResource Text.Fill}" VerticalAlignment="Center"/>
                                         <Border Style="{StaticResource Field}">
                                             <DockPanel>
@@ -316,6 +309,43 @@
                                                     <TextBlock Style="{StaticResource Unit}" Text="%"/>
                                                 </Border>
                                                 <TextBox x:Name="FillMax" AutomationProperties.Name="{DynamicResource Text.Fill}" Style="{StaticResource InputTextBoxStyle}"/>
+                                            </DockPanel>
+                                        </Border>
+                                    </DockPanel>
+                                    <DockPanel Height="35" Margin="0,1,0,6" ToolTip="{DynamicResource Text.WireTip}">
+                                        <Button DockPanel.Dock="Right" x:Name="UseWire" Click="UseWire_Click" Style="{StaticResource CompactButton}" Content="{DynamicResource Text.UseWire}" Padding="12,0" Margin="6,0,0,0"/>
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock x:Name="WireAdvice" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/></Viewbox>
+                                    </DockPanel>
+                                    <DockPanel Height="33" Margin="0,0,0,5">
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Bare}" VerticalAlignment="Center"/>
+                                        <Border Style="{StaticResource Field}">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
+                                                    <TextBlock Style="{StaticResource Unit}" Text="mm"/>
+                                                </Border>
+                                                <TextBox x:Name="Bare" AutomationProperties.Name="{DynamicResource Text.Bare}" Style="{StaticResource InputTextBoxStyle}"/>
+                                            </DockPanel>
+                                        </Border>
+                                    </DockPanel>
+                                    <DockPanel Height="33" Margin="0,0,0,5">
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Coated}" VerticalAlignment="Center"/>
+                                        <Border Style="{StaticResource Field}">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
+                                                    <TextBlock Style="{StaticResource Unit}" Text="mm"/>
+                                                </Border>
+                                                <TextBox x:Name="Coated" AutomationProperties.Name="{DynamicResource Text.Coated}" Style="{StaticResource InputTextBoxStyle}"/>
+                                            </DockPanel>
+                                        </Border>
+                                    </DockPanel>
+                                    <DockPanel Height="33" Margin="0,0,0,5">
+                                        <TextBlock Width="145" Text="{DynamicResource Text.Strands}" VerticalAlignment="Center"/>
+                                        <Border Style="{StaticResource Field}">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
+                                                    <TextBlock Style="{StaticResource Unit}" Text="{DynamicResource Text.StrandUnit}"/>
+                                                </Border>
+                                                <TextBox x:Name="Strands" AutomationProperties.Name="{DynamicResource Text.Strands}" Style="{StaticResource InputTextBoxStyle}"/>
                                             </DockPanel>
                                         </Border>
                                     </DockPanel>
@@ -331,14 +361,54 @@
                             </DockPanel>
                         </Border>
                         <Grid Grid.Row="5" Margin="0,6,0,0">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                            <Button Click="Calculate_Click" Content="{DynamicResource Text.Recalculate}" Background="{StaticResource AccentBrush}" Foreground="White" FontSize="16" FontWeight="SemiBold" Cursor="Hand" BorderThickness="0"/>
-                            <Button Grid.Column="2" Click="Reset_Click" Content="{DynamicResource Text.Reset}" Background="White" BorderBrush="#B9C9DD" FontSize="16" Cursor="Hand" ToolTip="{DynamicResource Text.ResetTab}"/>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.15*"/><ColumnDefinition Width="1.2*"/>
+                                <ColumnDefinition Width="0.9*"/><ColumnDefinition Width="1.15*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="PreviousStep" Click="Previous_Click" Content="{DynamicResource Text.PrevStep}" Style="{StaticResource CompactButton}" Margin="0,0,3,0"/>
+                            <Button Grid.Column="1" Click="Calculate_Click" Content="{DynamicResource Text.Recalculate}" Style="{StaticResource CompactButton}" Margin="3,0"/>
+                            <Button Grid.Column="2" Click="Reset_Click" Content="{DynamicResource Text.Reset}" Style="{StaticResource CompactButton}" Background="White" Margin="3,0" ToolTip="{DynamicResource Text.ResetTab}"/>
+                            <Button Grid.Column="3" x:Name="NextStep" Click="Next_Click" Content="{DynamicResource Text.NextStep}" Margin="3,0,0,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource CompactButton}">
+                                        <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
+                        <Grid x:Name="SearchPane" Grid.Row="2" Grid.RowSpan="4" Visibility="Collapsed" Background="White" Margin="0,9,0,0" PreviewKeyDown="Search_KeyDown">
+                            <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition Height="34"/><RowDefinition/></Grid.RowDefinitions>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{DynamicResource Text.BackCore}" Style="{StaticResource CompactButton}" Padding="12,0" Margin="6,0,0,0" Click="CloseSearch_Click"/>
+                                <Border Style="{StaticResource Field}">
+                                    <Grid>
+                                        <TextBox x:Name="CoreSearch" AutomationProperties.Name="{DynamicResource Text.QueryCore}" TextChanged="Search_Changed" Style="{StaticResource InputTextBoxStyle}"/>
+                                        <TextBlock x:Name="SearchHint" Text="{DynamicResource Text.QueryCore}" Foreground="#65758A" VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False"/>
+                                    </Grid>
+                                </Border>
+                            </DockPanel>
+                            <TextBlock Grid.Row="1" x:Name="SearchCount" Foreground="#526784" FontSize="13" VerticalAlignment="Center"/>
+                            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl x:Name="CoreMatches">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Click="ChooseRing_Click" Tag="{Binding}" HorizontalContentAlignment="Stretch" Padding="9,6" Background="#F7FAFE" BorderBrush="#E0E9F5" Cursor="Hand" Margin="0,0,3,4">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Code}" FontWeight="Bold" Foreground="#185ECC"/>
+                                                    <TextBlock Text="{Binding Specs}" FontSize="13" Foreground="#415A76"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
                         </Grid>
                     </Grid>
                 </Border>
                 <Grid Grid.Column="2">
-                    <Grid.RowDefinitions><RowDefinition Height="1.15*"/><RowDefinition Height="12"/><RowDefinition Height="0.85*"/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="1.04*"/><RowDefinition Height="12"/><RowDefinition Height="0.96*"/></Grid.RowDefinitions>
                     <Border Background="White" BorderBrush="{StaticResource BorderBrushLight}" BorderThickness="1" CornerRadius="11" Padding="16,12">
                         <Grid>
                             <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition/></Grid.RowDefinitions>
@@ -357,7 +427,7 @@
                     </Border>
                     <Border Grid.Row="2" Background="White" BorderBrush="{StaticResource BorderBrushLight}" BorderThickness="1" CornerRadius="11" Padding="16,12">
                         <Grid>
-                            <Grid.RowDefinitions><RowDefinition Height="35"/><RowDefinition/></Grid.RowDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="35"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <Border BorderBrush="#DCE4EF" BorderThickness="0,0,0,1" Padding="0,0,0,7">
                                 <DockPanel>
                                     <TextBlock Text="☷" FontSize="20" Foreground="{StaticResource AccentBrush}" Margin="0,0,9,0"/>
@@ -367,6 +437,23 @@
                             </Border>
                             <UniformGrid x:Name="Rows" Grid.Row="1" Columns="1" Margin="3,2"/>
                             <TextBlock x:Name="ErrorText" Grid.Row="1" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#AA490C" Margin="8,0"/>
+                            <StackPanel x:Name="Meter" Grid.Row="2" Visibility="Collapsed" Margin="3,3,3,1">
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock x:Name="MeterValue" DockPanel.Dock="Right" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="MeterTitle" FontSize="13" Foreground="#526784"/>
+                                </DockPanel>
+                                <Grid Height="10">
+                                    <Border Background="#E5ECF6" CornerRadius="4"/>
+                                    <Grid x:Name="MeterTrack">
+                                        <Grid.ColumnDefinitions><ColumnDefinition x:Name="Filled"/><ColumnDefinition x:Name="Empty"/></Grid.ColumnDefinitions>
+                                        <Border x:Name="MeterBar" CornerRadius="4"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition x:Name="BeforeLimit"/><ColumnDefinition x:Name="AfterLimit"/></Grid.ColumnDefinitions>
+                                        <Border x:Name="LimitMark" HorizontalAlignment="Right" Width="2" Background="#1E3657"/>
+                                    </Grid>
+                                </Grid>
+                            </StackPanel>
                         </Grid>
                     </Border>
                 </Grid>

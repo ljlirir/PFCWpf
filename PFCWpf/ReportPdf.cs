@@ -90,7 +90,7 @@ internal sealed class ReportPdf : IDisposable
             doc?.EndPage();
         }
         Page(1, "设计总览", Overview);
-        Page(2, "电感设计", () => Sections(report.Inductor, "磁密按输入的 AL 保留率估算。窗口占用率计入漆层，未计绕制间隙。"));
+        Page(2, "电感设计", () => Sections(report.Inductor, "自动偏置采用 Magnetics Kool Mµ 60μ 典型曲线，手动模式按输入值估算。窗口占用率含漆层，不含间隙。"));
         Page(3, "电容设计", () => Sections(report.Capacitor, "按并联均流和最低容量估算。母线纹波和耐压校核仅计二倍工频分量。"));
         Page(4, "器件选型", Devices);
         Page(5, "损耗分析", Losses);

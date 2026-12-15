@@ -7,25 +7,17 @@ namespace PFCWpf;
 
 public partial class InductorView : UserControl
 {
-    // Magnetics Kool Mµ 60µ, coated dimensions in mm, Ae in mm², AL in nH/turn².
-    // https://www.mag-inc.com/advanced-part-number-finder?pn=77
-    private record Ring(string Code, double OD, double ID, double Height, double Ae, double Al, double VolumeCm3);
-    private static readonly Ring[] Rings = [
-        new("0077071A7", 33.66, 19.46, 11.43, 65.6, 61, 5.34),
-        new("0077439A7", 47.63, 23.32, 18.92, 199, 135, 21.3),
-        new("0077537A7", 54.90, 28.10, 15.30, 174, 104, 22.0)
-    ];
     internal sealed record Design(int Method, bool Auto, string Limit, int CurrentUnit,
         string L, int LUnit, string Rms, int Core, string Count, string Al, string Retention,
-        string Bmax, string Bare, string Coated, string Strands, string Jmax, string FillMax);
+        string Bmax, string Bare, string Coated, string Strands, string Jmax, string FillMax, bool CurveBias = false);
     internal static readonly Design Default = new(0, false, "", 0, "", 0, "", 1,
-        "", "", "", "", "", "", "", "", "");
-    private readonly (string Name, TextBox[] Fields)[] sections;
+        "", "", "", "", "", "", "", "", "", CurveBias: true);
+    private static readonly string[] Titles = ["电感量计算", "磁芯选型", "绕组设计"];
     private PfcConditions supply = PfcConditions.Empty;
     internal Design Defaults { get; set; } = Default;
     private bool updating;
     private int Page => CoreTab.IsChecked == true ? 1 : WireTab.IsChecked == true ? 2 : 0;
-    private Ring SelectedRing => Rings[Core.SelectedIndex];
+    private Ring SelectedRing => (Ring)Core.SelectedItem;
     private double LScale => LUnit.SelectedIndex switch { 1 => 1000, 2 => 1e6, _ => 1 };
     private double IScale => LimitUnit.SelectedIndex == 1 ? .001 : 1;
     private static readonly Brush Blue = new SolidColorBrush(Color.FromRgb(23, 100, 232));
@@ -37,18 +29,32 @@ public partial class InductorView : UserControl
     {
         InitializeComponent();
         RefreshLanguage();
-        Core.ItemsSource = Rings.Select(r => $"{r.Code}  Φ{r.OD:g} mm");
+        Core.ItemsSource = Ring.Catalog;
         foreach (var tab in new[] { RippleTab, CoreTab, WireTab })
-            tab.Checked += (_, _) => { Fields.ScrollToTop(); Refresh(); };
-        sections = [("电感量计算", [Limit, L]), ("磁芯选型", [StackCount, Al, Retention, Bmax]),
-                    ("绕组设计", [Bare, Coated, Strands, Jmax, FillMax])];
-        foreach (var field in sections.SelectMany(section => section.Fields))
+            tab.Checked += (_, _) => { CloseSearch(); Fields.ScrollToTop(); Refresh(); };
+        foreach (var field in new[] { Limit, L, Rms, StackCount, Al, Retention, Bmax, Bare, Coated, Strands, Jmax, FillMax })
             field.TextChanged += (_, _) => Refresh();
-        Rms.TextChanged += (_, _) => Refresh();
         Manual.Checked += (_, _) => Refresh();
         Auto.Checked += (_, _) => Refresh();
         Method.SelectionChanged += (_, _) => { if (!updating && Method.SelectedIndex == 1) Manual.IsChecked = true; Refresh(); };
-        Core.SelectionChanged += (_, _) => { if (!updating) Al.Text = $"{SelectedRing.Al}"; Refresh(); };
+        Core.SelectionChanged += (_, _) =>
+        {
+            if (updating || Core.SelectedItem == null) return;
+            Al.Text = SelectedRing.Al.ToString("G");
+            Refresh();
+        };
+        AutoBias.Checked += (_, _) =>
+        {
+            if (updating) return;
+            manualRetention = Retention.Text;
+            Refresh();
+        };
+        ManualBias.Checked += (_, _) =>
+        {
+            if (updating) return;
+            Retention.Text = manualRetention;
+            Refresh();
+        };
         LimitUnit.SelectionChanged += (_, e) => ChangeUnit(Limit, e, IScale, [1, .001]);
         LUnit.SelectionChanged += (_, e) => ChangeUnit(L, e, LScale, [1, 1000, 1e6]);
         Apply(Default);
@@ -93,7 +99,11 @@ public partial class InductorView : UserControl
         return e12.First(n => n * scale >= minimum * (1 - 1e-12)) * scale;
     }
 
-    private record Check(string Metric, string Value, string Problem, params (string Label, string Value)[] Rows);
+    private record Check(string Metric, string Value, string Problem, params (string Label, string Value)[] Rows)
+    {
+        public double? Used { get; init; }
+        public double? Ceiling { get; init; }
+    }
     private string? ConditionError => supply.VoltageError ?? supply.SwitchingError ??
         (supply.Mode != "CCM" ? Ui.T($"当前为 {supply.Mode}，电感计算仅支持 CCM。请在设计总览切换模式。", $"{supply.Mode} selected. Switch to CCM in Overview to calculate inductance.") : null);
     private static string NeedCurrent => Ui.T("请在电感量计算页填写输入电流，或在总览补充功率、效率和功率因数。", "Enter input current under Inductance or power, efficiency and power factor in Overview.");
@@ -116,18 +126,45 @@ public partial class InductorView : UserControl
         return selected;
     }
 
-    private CoreDesign CoreFor(double selected)
+    private double NominalAl => string.IsNullOrWhiteSpace(Al.Text) ? SelectedRing.Al : Read(Al);
+    private sealed record OperatingCore(CoreDesign Design, double Retained, double? BiasOe)
+    {
+        // The manufacturer's DC bias chart stops at 30% of initial permeability.
+        public bool Extrapolated => BiasOe != null && Retained < 30;
+    }
+
+    private OperatingCore CoreFor(double selected)
     {
         var ring = SelectedRing;
         double count = Read(StackCount, 20, true);
-        double effectiveAl = Read(Al) * count * Read(Retention, 100) / 100;
-        double turns = Math.Ceiling(Math.Sqrt(selected * 1000 / effectiveAl));
-        if (turns > 1e6) throw new ArgumentException(Ui.T("匝数过大，请检查电感系数与保留率。", "Too many turns. Check AL and retention."));
-        return new(ring.Code, count, turns, effectiveAl * turns * turns / 1000,
-            ring.Ae * count, ring.VolumeCm3 * count, ring.OD - ring.ID + 2 * ring.Height * count);
+        double stackAl = NominalAl * count;
+        double turns, retained;
+        double? bias = null;
+        if (AutoBias.IsChecked == true)
+        {
+            // The bias point is the crest of the rectified line current, before switching ripple.
+            double crest = Math.Sqrt(2) * InputCurrent();
+            (turns, retained) = ring.Solve(selected, stackAl, crest);
+            bias = ring.Field(turns, crest);
+        }
+        else
+        {
+            retained = Read(Retention, 100);
+            turns = Math.Ceiling(Math.Sqrt(selected * 100000 / (stackAl * retained)));
+            if (turns > 1e6) throw new ArgumentException(Ui.T("匝数过大，请检查电感系数与保留率。", "Too many turns. Check AL and retention."));
+        }
+        return new(new(ring.Code, count, turns, stackAl * turns * turns * retained / 100000,
+            ring.Ae * count, ring.VolumeCm3 * count, ring.OD - ring.ID + 2 * ring.Height * count), retained, bias);
     }
 
-    internal CoreDesign ReadCore() => CoreFor(SelectedInductance(PeakVoltTime()));
+    private OperatingCore OperatingPoint() => CoreFor(SelectedInductance(PeakVoltTime()));
+    internal CoreDesign ReadCore()
+    {
+        var point = OperatingPoint();
+        if (point.Extrapolated) throw new ArgumentException(Ui.T("AL 保留率低于 30%，请调整磁芯或输入实测保留率。",
+            "AL retention below 30%. Change the core or enter measured retention."));
+        return point.Design;
+    }
 
     private (double Area, double Coated, int Strands) ReadWire()
     {
@@ -144,51 +181,49 @@ public partial class InductorView : UserControl
         return new(current, wire.Area, wire.Coated, !string.IsNullOrWhiteSpace(Rms.Text));
     }
 
-    private Check Calculate(int page, bool updateSelection = false)
+    private Check Calculate(int page, OperatingCore? point = null)
     {
         double voltTime = PeakVoltTime();
-        double limit = Read(Limit) * IScale;
-        double minimum = voltTime / limit;
-        double selected = SelectedInductance(voltTime);
-        if (updateSelection && Auto.IsChecked == true) L.Text = (selected / LScale).ToString("G12");
-        double ripple = voltTime / selected;
-        bool reverse = Method.SelectedIndex == 1;
-        if (page == 0) return new(reverse ? "最大纹波峰峰值" : "最小电感量", reverse ? $"{ripple:F2} A" : $"{minimum:F2} μH",
-            ripple > limit * (1 + 1e-12) ? "纹波超限" : "", ("选用电感量", $"{selected:G6} μH"),
-            (reverse ? "最小电感量" : "最大纹波峰峰值", reverse ? $"{minimum:F2} μH" : $"{ripple:F2} A"), ("允许纹波峰峰值", $"{limit:F2} A"));
+        if (page == 0)
+        {
+            double limit = Read(Limit) * IScale;
+            double minimum = voltTime / limit;
+            double selected = SelectedInductance(voltTime);
+            double ripple = voltTime / selected;
+            bool reverse = Method.SelectedIndex == 1;
+            return new(reverse ? "最大纹波峰峰值" : "最小电感量", reverse ? $"{ripple:F2} A" : $"{minimum:F2} μH",
+                ripple > limit * (1 + 1e-12) ? "纹波超限" : "", ("选用电感量", $"{selected:G6} μH"),
+                (reverse ? "最小电感量" : "最大纹波峰峰值", reverse ? $"{minimum:F2} μH" : $"{ripple:F2} A"), ("允许纹波峰峰值", $"{limit:F2} A"));
+        }
 
         double current = InputCurrent();
-        var core = CoreFor(selected);
+        point ??= OperatingPoint();
+        var core = point.Design;
         double turns = core.Turns, actual = core.MicroHenries;
-        double peak = Math.Sqrt(2) * current + voltTime / actual / 2;
-        double flux = actual * peak / (turns * core.AreaMm2);
-        double allowed = Read(Bmax, 10);
-        if (page == 1) return new("建议绕制匝数", $"{turns} 匝", flux > allowed ? "磁密超限" : "",
-            ("取整后电感量", $"{actual:F2} μH"), ("峰值电流上界", $"{peak:F2} A"),
-            ("估算峰值磁密 / 上限", $"{flux:F3} / {allowed:G4} T"), ("有效截面积", $"{core.AreaMm2:G6} mm²"));
+        if (page == 1)
+        {
+            double peak = Math.Sqrt(2) * current + voltTime / actual / 2;
+            double flux = point.BiasOe.HasValue ? Ring.FluxTesla(SelectedRing.Field(turns, peak)) : actual * peak / (turns * core.AreaMm2);
+            double? allowed = string.IsNullOrWhiteSpace(Bmax.Text) ? null : Read(Bmax, 10);
+            string status = flux > allowed ? "磁密超限" : point.Extrapolated ? "偏置过深" :
+                allowed == null ? "待填磁密上限" : "";
+            return new Check(point.Extrapolated ? "外推匝数" : "建议绕制匝数", $"{turns} 匝", status,
+                ("取整后电感量", $"{actual:F2} μH"), ("峰值电流上界", $"{peak:F2} A"),
+                ("估算峰值磁密 / 上限", $"{flux:F3} / {allowed?.ToString("G4") ?? "—"} T"), ("有效截面积", $"{core.AreaMm2:G6} mm²"))
+                { Used = flux, Ceiling = allowed };
+        }
 
         var (area, coated, strands) = ReadWire();
         double density = current / area, maxDensity = Read(Jmax, 1000);
-        double fill = 100 * turns * strands * Math.Pow(coated / SelectedRing.ID, 2), maxFill = Read(FillMax, 100);
-        string problem = density > maxDensity && fill > maxFill ? "两项超限" : density > maxDensity ? "电流密度超限" : fill > maxFill ? "窗口超限" : "";
-        return new("总铜截面积", $"{area:F3} mm²", problem, ("绕制匝数", $"{turns} 匝"),
-            ("电流密度 / 上限", $"{density:F2} / {maxDensity:G4} A/mm²"), ("窗口占用率 / 上限", $"{fill:F1}% / {maxFill:G4}%"),
-            ("按电流密度所需股数", $"≥ {Math.Ceiling(current / maxDensity / (area / strands))} 股"));
-    }
-
-    private string? MissingInput()
-    {
-        if (ConditionError is string error) return error;
-        if (Page > 0 && string.IsNullOrWhiteSpace(Rms.Text) && supply.InputRms == null) return NeedCurrent;
-        foreach (var (name, fields) in sections.Take(Page + 1))
-        {
-            foreach (var field in fields)
-            {
-                if (!field.IsReadOnly && string.IsNullOrWhiteSpace(field.Text))
-                    return Ui.T($"请在“{name}”中填写{System.Windows.Automation.AutomationProperties.GetName(field)}。", $"{Ui.Section(name)}: enter {System.Windows.Automation.AutomationProperties.GetName(field)}.");
-            }
-        }
-        return null;
+        double fill = SelectedRing.WindowFill(turns, strands, coated);
+        double? maxFill = string.IsNullOrWhiteSpace(FillMax.Text) ? null : Read(FillMax, 100);
+        string problem = density > maxDensity && fill > (maxFill ?? 100) ? "两项超限" : density > maxDensity ? "电流密度超限" :
+            fill > (maxFill ?? 100) ? "窗口超限" : point.Extrapolated ? "偏置过深" : maxFill == null ? "待填占用率上限" : "";
+        return new Check("总铜截面积", $"{area:F3} mm²", problem, ("绕制匝数", $"{turns} 匝"),
+            ("电流密度 / 上限", $"{density:F2} / {maxDensity:G4} A/mm²"),
+            maxFill.HasValue ? ("窗口占用率 / 上限", $"{fill:F1}% / {maxFill:G4}%") : ("窗口占用率", $"{fill:F1}%"),
+            ("按电流密度所需股数", $"≥ {Math.Ceiling(current / maxDensity / (area / strands))} 股"))
+            { Used = fill, Ceiling = maxFill };
     }
 
     private void Refresh(bool validate = false)
@@ -198,6 +233,8 @@ public partial class InductorView : UserControl
         try
         {
             int page = Page;
+            PreviousStep.IsEnabled = page > 0;
+            NextStep.IsEnabled = page < 2;
             RippleForm.Visibility = Photo.Visibility = page == 0 ? Visibility.Visible : Visibility.Collapsed;
             CoreForm.Visibility = page == 1 ? Visibility.Visible : Visibility.Collapsed;
             WireForm.Visibility = page == 2 ? Visibility.Visible : Visibility.Collapsed;
@@ -208,6 +245,10 @@ public partial class InductorView : UserControl
             Auto.Opacity = Auto.IsEnabled ? 1 : .47;
             L.IsReadOnly = Auto.IsChecked == true;
             L.Foreground = L.IsReadOnly ? Blue : Foreground;
+            Retention.IsReadOnly = AutoBias.IsChecked == true;
+            Retention.Foreground = Retention.IsReadOnly ? Blue : Foreground;
+            if (Retention.IsReadOnly) Retention.Clear();
+            CatalogAl.Text = string.IsNullOrWhiteSpace(Al.Text) ? Ui.T($"{SelectedRing.Al:g}（型号库）", $"{SelectedRing.Al:g} (catalog)") : "";
             (PreviewTitle.Text, Caption.Text, CheckTitle.Text) = page switch
             {
                 1 => (Ui.T("磁芯尺寸", "Core dimensions"), "Kool Mµ  ·  μᵣ = 60", Ui.T("磁密校核", "Flux check")),
@@ -216,23 +257,52 @@ public partial class InductorView : UserControl
             };
             Rows.Children.Clear();
             Sketch.Children.Clear();
+            Meter.Visibility = Visibility.Collapsed;
             ErrorText.Text = "";
-            ErrorText.Foreground = Warn;
-            if (!validate && MissingInput() is string hint)
+            Metric.Text = Ui.Metric(page switch { 1 => "建议绕制匝数", 2 => "总铜截面积", _ => Method.SelectedIndex == 1 ? "最大纹波峰峰值" : "最小电感量" });
+            Result.Text = "—";
+            if (page == 1)
             {
-                Status.Text = Ui.T("未计算", "Pending");
-                Status.Foreground = Muted;
-                Metric.Text = Ui.Metric(page switch { 1 => "建议绕制匝数", 2 => "总铜截面积", _ => Method.SelectedIndex == 1 ? "最大纹波峰峰值" : "最小电感量" });
-                Result.Text = "—";
+                DrawCore();
+                BiasInfo.Foreground = Muted;
+                BiasInfo.Text = $"Magnetics  ·  {SelectedRing.Code}   /   ℓₑ = {SelectedRing.PathMm:g} mm";
+            }
+            if (L.IsReadOnly) L.Clear();
+            OperatingCore? point = null;
+            try
+            {
+                if (L.IsReadOnly) L.Text = (SelectedInductance(PeakVoltTime()) / LScale).ToString("G12");
+                if (page > 0) point = OperatingPoint();
+            }
+            finally
+            {
+                if (page == 2) RecommendWire(point?.Design.Turns);
+            }
+            if (point?.BiasOe is double h)
+            {
+                Retention.Text = point.Retained.ToString("0.##");
+                BiasInfo.Text = $"Magnetics  ·  ℓₑ {SelectedRing.PathMm:g} mm  ·  H {h:F1} Oe";
+                if (point.Extrapolated) BiasInfo.Text += Ui.T("\n保留率低于 30%，仅供外推参考。请增加叠片。", "\nBelow 30%: extrapolation only. Increase stack.");
+                BiasInfo.Foreground = Retention.Foreground = point.Extrapolated ? Warn : Blue;
+            }
+            else BiasInfo.Foreground = Muted;
+            if (page == 2 && wireChoice is { Fill: double fill } preview &&
+                string.IsNullOrWhiteSpace(Bare.Text) && string.IsNullOrWhiteSpace(Coated.Text) && string.IsNullOrWhiteSpace(Strands.Text))
+            {
+                DrawWires(preview.Gauge.Bare, preview.Gauge.Coated, preview.Strands);
+                Caption.Text = Ui.T("推荐预览", "Suggested wire");
+                Status.Foreground = Blue;
+                Status.Text = Ui.T("待应用", "Not applied");
                 ErrorText.Foreground = Muted;
-                ErrorText.Text = hint;
-                if (page > 0) Label(Ui.T("等待输入参数", "Awaiting inputs"), 210, 106, Muted);
-                if (L.IsReadOnly) L.Clear();
+                ErrorText.Text = Ui.T("点击“应用推荐”填入线径和股数，或直接填写实际绕组参数。",
+                    "Apply the suggested wire or enter the actual dimensions and strand count.");
+                ShowMeter(fill, string.IsNullOrWhiteSpace(FillMax.Text) ? null : Read(FillMax, 100), false);
+                MeterTitle.Text = Ui.T("预计窗口占用率", "Estimated fill");
                 return;
             }
-            var check = Calculate(page, updateSelection: true);
-            if (page == 1) DrawCore();
-            if (page == 2) DrawWires();
+            var check = Calculate(page, point);
+            if (page == 2) DrawWires(Read(Bare), Read(Coated), (int)Read(Strands));
+            if (check.Used is double used) ShowMeter(used, check.Ceiling, page == 1);
             Metric.Text = Ui.Metric(check.Metric);
             Result.Text = Ui.Metric(check.Value);
             Status.Text = check.Problem == "" ? Ui.T("✓  满足要求", "✓  Pass") : "!  " + Ui.Metric(check.Problem);
@@ -249,13 +319,11 @@ public partial class InductorView : UserControl
         }
         catch (ArgumentException ex)
         {
-            Metric.Text = Ui.T("计算结果", "Results");
-            Result.Text = "—";
             Status.Text = Ui.T("待完善", "Incomplete");
-            Status.Foreground = Warn;
+            Status.Foreground = ErrorText.Foreground = validate ? Warn : Muted;
             ErrorText.Text = ex.Message;
-            if (L.IsReadOnly) L.Clear();
-            if (Page > 0) Label(Ui.T("请检查设计参数", "Check design inputs"), 210, 106, Muted);
+            if (Page == 2) Label(UseWire.IsEnabled ? Ui.T("应用推荐或手填线径和股数", "Apply a wire choice or enter dimensions") :
+                Ui.T("等待绕组参数", "Waiting for winding inputs"), 210, 106, Muted);
         }
         finally { updating = false; }
     }
@@ -271,8 +339,8 @@ public partial class InductorView : UserControl
     }
 
     internal Design Capture() => new(Method.SelectedIndex, Auto.IsChecked == true, Limit.Text, LimitUnit.SelectedIndex,
-        Auto.IsChecked == true ? "" : L.Text, LUnit.SelectedIndex, Rms.Text, Core.SelectedIndex, StackCount.Text, Al.Text, Retention.Text, Bmax.Text,
-        Bare.Text, Coated.Text, Strands.Text, Jmax.Text, FillMax.Text);
+        Auto.IsChecked == true ? "" : L.Text, LUnit.SelectedIndex, Rms.Text, Core.SelectedIndex, StackCount.Text, Al.Text, AutoBias.IsChecked == true ? "" : Retention.Text, Bmax.Text,
+        Bare.Text, Coated.Text, Strands.Text, Jmax.Text, FillMax.Text, AutoBias.IsChecked == true);
 
     internal void Apply(Design d, int page = -1)
     {
@@ -288,7 +356,11 @@ public partial class InductorView : UserControl
         }
         if (page is -1 or 1)
         {
+            CloseSearch();
             Core.SelectedIndex = d.Core;
+            manualRetention = d.Retention;
+            AutoBias.IsChecked = d.CurveBias;
+            ManualBias.IsChecked = !d.CurveBias;
             (StackCount.Text, Al.Text, Retention.Text, Bmax.Text) = (d.Count, d.Al, d.Retention, d.Bmax);
         }
         if (page is -1 or 2)
@@ -297,24 +369,25 @@ public partial class InductorView : UserControl
         Refresh();
     }
 
-    internal static bool IsValid(Design d) => d.Core >= 0 && d.Core < Rings.Length &&
+    internal static bool IsValid(Design d) => d.Core >= 0 && d.Core < Ring.Catalog.Length &&
         d.Method is 0 or 1 && !(d.Method == 1 && d.Auto) && d.CurrentUnit is 0 or 1 && d.LUnit is >= 0 and <= 2;
 
     internal DesignSection[] ReportSections()
     {
         DesignSection Section(int page)
         {
-            string title = sections[page].Name;
+            string title = Titles[page];
             try
             {
-                var check = Calculate(page);
+                var point = page == 0 ? null : OperatingPoint();
+                var check = Calculate(page, point);
                 ReportField[] inputs = page switch
                 {
                     0 => [new("计算方式", Method.SelectedIndex == 0 ? "按纹波电流计算" : "按电感量反算纹波"),
                           new("电感取值", Auto.IsChecked == true ? "自动推荐" : "手动指定"),
                           new("工作模式", supply.Mode)],
                     1 => [new("磁芯型号", SelectedRing.Code), new("叠加数量", $"{Read(StackCount)} 片"),
-                          new("单片标称 AL", $"{Read(Al):G6} nH/匝²"), new("偏置后 AL 保留率", $"{Read(Retention):G6}%")],
+                          new("单片标称 AL", $"{NominalAl:G6} nH/匝²"), new(point!.Extrapolated ? "AL 保留率（外推）" : point.BiasOe == null ? "AL 保留率（手动）" : "AL 保留率（曲线）", $"{point.Retained:F2}%")],
                     _ => [new("裸铜 / 含漆直径", $"{Read(Bare):G6} / {Read(Coated):G6} mm"),
                           new("并绕股数", $"{Read(Strands)} 股"),
                           new("输入电流有效值", $"{InputCurrent():F2} A"),
@@ -325,6 +398,6 @@ public partial class InductorView : UserControl
             }
             catch (ArgumentException ex) { return DesignSection.Pending(title, ex.Message); }
         }
-        return Enumerable.Range(0, sections.Length).Select(Section).ToArray();
+        return Enumerable.Range(0, Titles.Length).Select(Section).ToArray();
     }
 }

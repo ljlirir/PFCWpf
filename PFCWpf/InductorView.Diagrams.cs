@@ -49,20 +49,19 @@ public partial class InductorView
         Line(192, 98, 192, 188, Muted);
         Dimension(40, 192, 183);
         Label(Ui.T($"外径  {ring.OD:g} mm", $"OD  {ring.OD:g} mm"), 116, 199, Blue);
-        int count = (int)Read(StackCount);
+        bool hasStack = TryNumber(StackCount.Text, out double layers) && layers <= 20 && layers == Math.Floor(layers);
+        int count = hasStack ? (int)layers : 1;
         double h = Math.Min(112 / (double)count, 140 * ring.Height / ring.OD);
         double top = 94 - h * count / 2;
         for (int i = 0; i < count; i++)
             Place(new Rectangle { Fill = coating, Width = 130, Height = h - 1, RadiusX = 3, RadiusY = 3 }, 245, top + i * h);
-        Label(Ui.T($"{count} 片叠加", $"Stack: {count}"), 310, top - 17, Muted);
-        Label(Ui.T($"总高  {ring.Height * count:G5} mm", $"Height  {ring.Height * count:G5} mm"), 310, top + count * h + 18, Blue);
+        Label(hasStack ? Ui.T($"{count} 片叠加", $"Stack: {count}") : Ui.T("单片示意", "Single core"), 310, top - 17, Muted);
+        if (hasStack) Label(Ui.T($"总高  {ring.Height * count:G5} mm", $"Height  {ring.Height * count:G5} mm"), 310, top + count * h + 18, Blue);
         Label(Ui.T($"单片高度  {ring.Height:g} mm", $"Each  {ring.Height:g} mm"), 310, 199, Muted, 13);
     }
 
-    private void DrawWires()
+    private void DrawWires(double bare, double coated, int count)
     {
-        double bare = Read(Bare), coated = Read(Coated);
-        int count = (int)Read(Strands);
         var copper = new RadialGradientBrush(Color.FromRgb(255, 203, 130), Color.FromRgb(200, 89, 26)) { GradientOrigin = new Point(.33, .27) };
         var varnish = new SolidColorBrush(Color.FromRgb(111, 54, 32));
         // Center the closest points of a hexagonal lattice and scale to the preview area.

@@ -37,6 +37,8 @@ internal static class Ui
         "最小电感量" => "Minimum L", "选用电感量" => "Selected L",
         "允许纹波峰峰值" => "Ripple limit (p-p)", "最大纹波峰峰值" => "Peak ripple (p-p)",
         "纹波超限" => "High ripple", "建议绕制匝数" => "Suggested turns",
+        "偏置过深" => "High DC bias", "待填磁密上限" => "Set flux limit", "待填占用率上限" => "Set fill limit",
+        "外推匝数" => "Extrapolated turns", "窗口占用率" => "Window fill",
         "磁密超限" => "High flux", "取整后电感量" => "Actual inductance",
         "峰值电流上界" => "Peak current limit", "估算峰值磁密 / 上限" => "Peak flux / limit",
         "有效截面积" => "Effective area", "两项超限" => "Both over limit",
