@@ -58,11 +58,12 @@
     <sys:String x:Key="Text.Topology">图腾柱 PFC</sys:String>
     <sys:String x:Key="Text.Structure">结构示意</sys:String>
     <sys:String x:Key="Text.Results">计算结果</sys:String>
+    <sys:String x:Key="Text.DesignProgress">设计完成状态</sys:String>
     <sys:String x:Key="Text.Pending">工况待填写</sys:String>
     <sys:String x:Key="Text.InputPower">输入功率</sys:String>
     <sys:String x:Key="Text.InputRms">输入电流有效值</sys:String>
     <sys:String x:Key="Text.OutputCurrent">输出电流</sys:String>
-    <sys:String x:Key="Text.EstimatedLoss">预计总损耗</sys:String>
+    <sys:String x:Key="Text.EstimatedLoss">损耗预算</sys:String>
     <sys:String x:Key="Text.Recalculate">重新计算</sys:String>
     <sys:String x:Key="Text.Reset">重置</sys:String>
     <sys:String x:Key="Text.ResetTab">重置当前页签</sys:String>

@@ -58,11 +58,12 @@
     <sys:String x:Key="Text.Topology">Totem-pole PFC</sys:String>
     <sys:String x:Key="Text.Structure">Illustration</sys:String>
     <sys:String x:Key="Text.Results">Results</sys:String>
+    <sys:String x:Key="Text.DesignProgress">Design progress</sys:String>
     <sys:String x:Key="Text.Pending">Awaiting inputs</sys:String>
     <sys:String x:Key="Text.InputPower">Input power</sys:String>
     <sys:String x:Key="Text.InputRms">Input RMS</sys:String>
     <sys:String x:Key="Text.OutputCurrent">Output current</sys:String>
-    <sys:String x:Key="Text.EstimatedLoss">Est. loss</sys:String>
+    <sys:String x:Key="Text.EstimatedLoss">Loss budget</sys:String>
     <sys:String x:Key="Text.Recalculate">Recalculate</sys:String>
     <sys:String x:Key="Text.Reset">Reset</sys:String>
     <sys:String x:Key="Text.ResetTab">Reset this tab</sys:String>

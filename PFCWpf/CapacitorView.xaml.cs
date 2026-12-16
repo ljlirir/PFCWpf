@@ -152,7 +152,10 @@ public partial class CapacitorView : UserControl
         return ripple;
     }
 
-    private record Check(string Metric, string? Value, string Problem, params ReportField[] Lines);
+    private record Check(string Metric, string? Value, string Problem, params ReportField[] Lines)
+    {
+        public bool Failed => Lines.Any(line => !line.Ok) || Problem == "超过 999 只";
+    }
     private static string? Value(double? number, string unit, string format = "F2") =>
         number is double v ? $"{v.ToString(format)} {unit}" : null;
     private static string? Micro(double? farads) => Value(farads * 1e6, "μF");
@@ -277,14 +280,13 @@ public partial class CapacitorView : UserControl
     {
         Metric.Text = Ui.Metric(check.Metric);
         Result.Text = Ui.Metric(check.Value ?? "—");
-        bool failed = check.Lines.Any(line => !line.Ok) || check.Problem == "超过 999 只";
         Status.Text = check.Problem switch
         {
             "" => Page == 2 ? Ui.T("✓  满足要求", "✓  Pass") : Ui.T("已计算", "Calculated"),
             "待补充参数" when check.Value != null => Ui.T("部分结果", "Partial"),
             _ => Ui.Metric(check.Problem)
         };
-        Status.Foreground = failed ? Warn : check.Problem == "" ? Good : check.Value == null ? Muted : Blue;
+        Status.Foreground = check.Failed ? Warn : check.Problem == "" ? Good : check.Value == null ? Muted : Blue;
         ErrorText.Visibility = hint == null ? Visibility.Collapsed : Visibility.Visible;
         ErrorText.Text = hint ?? "";
         ErrorText.Foreground = validate || sections[Page].Fields.Any(errors.ContainsKey) ? Warn : Muted;
@@ -438,6 +440,33 @@ public partial class CapacitorView : UserControl
         }
         updating = false;
         Refresh();
+    }
+
+    internal ModuleProgress Progress()
+    {
+        var b = ReadBank();
+        bool started = sections.SelectMany(section => section.Fields)
+            .Any(field => !(field == High && b.Estimate) && !string.IsNullOrWhiteSpace(field.Text));
+        DesignStep Step(int page, Check check)
+        {
+            var (title, fields) = sections[page];
+            string name = Ui.T(title, Ui.Section(title));
+            if (!started) return new(name, false);
+            var invalid = fields.FirstOrDefault(errors.ContainsKey);
+            if (invalid != null) return new(name, false, Ui.T($"请检查{title}", $"Check {name}"), errors[invalid]);
+            if (check.Failed) return new(name, false, Ui.Metric(check.Problem));
+            string? hint = Hint(b, page);
+            if (hint != null) return new(name, false, Hint: hint);
+            return check.Problem == "" ? new(name, true) : new(name, false, Hint: Ui.Metric(check.Problem));
+        }
+        // With ESR filled, the one-part estimate becomes final on the Selection tab.
+        bool needsCount = b.Required != null && b.RippleAt(1) != null && b.Count == null;
+        return new(started, Ui.T($"{b.Count} 只并联 · 校核通过", $"{b.Count} in parallel"),
+            Step(0, CapacityCheck(b)), Step(1, RippleCheck(b)), Step(2, SelectionCheck(b)))
+        {
+            SuggestedStep = needsCount ? 2 : null,
+            PendingText = needsCount && b.Recommended != null ? Ui.T("待应用并联数量", "Apply count") : null
+        };
     }
 
     internal DesignSection[] ReportSections()

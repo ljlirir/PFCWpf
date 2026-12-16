@@ -34,6 +34,13 @@ namespace PFCWpf
             };
             _dashboardView.ConditionsChanged += SyncConditions;
             _dashboardView.ExportReportButton.Click += ExportReport_Click;
+            _dashboardView.InductorProgress.Click += (_, _) => OpenModule(StartPage.Inductor, _dashboardView.InductorProgress,
+                _inductorView.RippleTab, _inductorView.CoreTab, _inductorView.WireTab);
+            _dashboardView.CapacitorProgress.Click += (_, _) => OpenModule(StartPage.Capacitor, _dashboardView.CapacitorProgress,
+                _capacitorView.CapacityTab, _capacitorView.RippleTab, _capacitorView.SelectionTab);
+            _dashboardView.DeviceProgress.Click += (_, _) => OpenModule(StartPage.Device, _dashboardView.DeviceProgress,
+                _deviceView.HighFrequencyArmButton, _deviceView.LowFrequencyArmButton);
+            _dashboardView.LossProgress.Click += LossNavButton_Click;
             savedScheme = CaptureScheme();
             ApplyPreferences(Preferences);
             _inductorView.ConditionsBar.EditConditions.Click += OverviewNavButton_Click;
@@ -183,6 +190,21 @@ namespace PFCWpf
             _capacitorView.SetConditions(conditions);
             _deviceView.SetConditions(conditions);
             if (PageHost.Content == _lossView) RefreshLosses();
+            if (PageHost.Content == _dashboardView) RefreshDesignProgress();
+        }
+
+        private void RefreshDesignProgress()
+        {
+            var conditions = _dashboardView.Conditions;
+            _dashboardView.ShowProgress(_inductorView.Progress(), _capacitorView.Progress(), _deviceView.Progress(),
+                ModuleProgress.FromLosses(CalculateLosses(conditions, Ui.English), conditions.LossWatts));
+        }
+
+        private void OpenModule(StartPage page, Button row, params RadioButton[] tabs)
+        {
+            if (row.DataContext is ModuleProgress { NextStep: >= 0 } progress)
+                tabs[progress.NextStep].IsChecked = true;
+            Navigate(page);
         }
 
         private PowerLosses CalculateLosses(PfcConditions conditions, bool english = false) =>
@@ -240,6 +262,7 @@ namespace PFCWpf
         private void Navigate(StartPage page)
         {
             currentPage = page;
+            if (page == StartPage.Overview) RefreshDesignProgress();
             if (page == StartPage.Loss) RefreshLosses();
             if (page == StartPage.Settings) UpdateDot.Visibility = Visibility.Collapsed;
             (UserControl view, Button button) = page switch

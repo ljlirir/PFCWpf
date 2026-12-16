@@ -81,12 +81,14 @@ public partial class InductorView : UserControl
         (double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value) ||
          double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)) && double.IsFinite(value) && value > 0;
 
+    private sealed class MissingInput(string message) : ArgumentException(message);
+
     private static double Read(TextBox field, double max = 1e6, bool integer = false)
     {
         if (!TryNumber(field.Text, out double v) || v > max || v < 1e-9 || (integer && v != Math.Floor(v)))
         {
             string label = System.Windows.Automation.AutomationProperties.GetName(field);
-            if (string.IsNullOrWhiteSpace(field.Text)) throw new ArgumentException(Ui.T($"请在电感设计中填写{label}。", $"Inductor: enter {label}."));
+            if (string.IsNullOrWhiteSpace(field.Text)) throw new MissingInput(Ui.T($"请在电感设计中填写{label}。", $"Inductor: enter {label}."));
             throw new ArgumentException(Ui.T($"{label}应为不超过 {max:g} 的正{(integer ? "整数" : "数")}。", $"{label} must be a positive {(integer ? "integer" : "number")} up to {max:g}."));
         }
         return v;
@@ -99,8 +101,10 @@ public partial class InductorView : UserControl
         return e12.First(n => n * scale >= minimum * (1 - 1e-12)) * scale;
     }
 
-    private record Check(string Metric, string Value, string Problem, params (string Label, string Value)[] Rows)
+    private record Check(string Metric, string Value, string? Violation, params (string Label, string Value)[] Rows)
     {
+        public string? MissingLimit { get; init; }
+        public string Problem => Violation ?? MissingLimit ?? "";
         public double? Used { get; init; }
         public double? Ceiling { get; init; }
     }
@@ -108,11 +112,15 @@ public partial class InductorView : UserControl
         (supply.Mode != "CCM" ? Ui.T($"当前为 {supply.Mode}，电感计算仅支持 CCM。请在设计总览切换模式。", $"{supply.Mode} selected. Switch to CCM in Overview to calculate inductance.") : null);
     private static string NeedCurrent => Ui.T("请在电感量计算页填写输入电流，或在总览补充功率、效率和功率因数。", "Enter input current under Inductance or power, efficiency and power factor in Overview.");
     private double InputCurrent() => string.IsNullOrWhiteSpace(Rms.Text)
-        ? supply.InputRms ?? throw new ArgumentException(NeedCurrent) : Read(Rms);
+        ? supply.InputRms ?? throw new MissingInput(NeedCurrent) : Read(Rms);
 
     private double PeakVoltTime()
     {
-        if (ConditionError is string error) throw new ArgumentException(error);
+        if (ConditionError is string error)
+        {
+            if (supply.Input == null || supply.Output == null || supply.KHz == null) throw new MissingInput(error);
+            throw new ArgumentException(error);
+        }
         // CCM boost: max[v(1-v/Vo)] over the rectified input sinusoid.
         double output = supply.Output!.Value;
         double v = Math.Min(Math.Sqrt(2) * supply.Input!.Value, output / 2);
@@ -192,7 +200,7 @@ public partial class InductorView : UserControl
             double ripple = voltTime / selected;
             bool reverse = Method.SelectedIndex == 1;
             return new(reverse ? "最大纹波峰峰值" : "最小电感量", reverse ? $"{ripple:F2} A" : $"{minimum:F2} μH",
-                ripple > limit * (1 + 1e-12) ? "纹波超限" : "", ("选用电感量", $"{selected:G6} μH"),
+                ripple > limit * (1 + 1e-12) ? "纹波超限" : null, ("选用电感量", $"{selected:G6} μH"),
                 (reverse ? "最小电感量" : "最大纹波峰峰值", reverse ? $"{minimum:F2} μH" : $"{ripple:F2} A"), ("允许纹波峰峰值", $"{limit:F2} A"));
         }
 
@@ -205,25 +213,24 @@ public partial class InductorView : UserControl
             double peak = Math.Sqrt(2) * current + voltTime / actual / 2;
             double flux = point.BiasOe.HasValue ? Ring.FluxTesla(SelectedRing.Field(turns, peak)) : actual * peak / (turns * core.AreaMm2);
             double? allowed = string.IsNullOrWhiteSpace(Bmax.Text) ? null : Read(Bmax, 10);
-            string status = flux > allowed ? "磁密超限" : point.Extrapolated ? "偏置过深" :
-                allowed == null ? "待填磁密上限" : "";
+            string? status = flux > allowed ? "磁密超限" : point.Extrapolated ? "偏置过深" : null;
             return new Check(point.Extrapolated ? "外推匝数" : "建议绕制匝数", $"{turns} 匝", status,
                 ("取整后电感量", $"{actual:F2} μH"), ("峰值电流上界", $"{peak:F2} A"),
                 ("估算峰值磁密 / 上限", $"{flux:F3} / {allowed?.ToString("G4") ?? "—"} T"), ("有效截面积", $"{core.AreaMm2:G6} mm²"))
-                { Used = flux, Ceiling = allowed };
+                { Used = flux, Ceiling = allowed, MissingLimit = allowed == null ? "待填磁密上限" : null };
         }
 
         var (area, coated, strands) = ReadWire();
         double density = current / area, maxDensity = Read(Jmax, 1000);
         double fill = SelectedRing.WindowFill(turns, strands, coated);
         double? maxFill = string.IsNullOrWhiteSpace(FillMax.Text) ? null : Read(FillMax, 100);
-        string problem = density > maxDensity && fill > (maxFill ?? 100) ? "两项超限" : density > maxDensity ? "电流密度超限" :
-            fill > (maxFill ?? 100) ? "窗口超限" : point.Extrapolated ? "偏置过深" : maxFill == null ? "待填占用率上限" : "";
+        string? problem = density > maxDensity && fill > (maxFill ?? 100) ? "两项超限" : density > maxDensity ? "电流密度超限" :
+            fill > (maxFill ?? 100) ? "窗口超限" : point.Extrapolated ? "偏置过深" : null;
         return new Check("总铜截面积", $"{area:F3} mm²", problem, ("绕制匝数", $"{turns} 匝"),
             ("电流密度 / 上限", $"{density:F2} / {maxDensity:G4} A/mm²"),
             maxFill.HasValue ? ("窗口占用率 / 上限", $"{fill:F1}% / {maxFill:G4}%") : ("窗口占用率", $"{fill:F1}%"),
             ("按电流密度所需股数", $"≥ {Math.Ceiling(current / maxDensity / (area / strands))} 股"))
-            { Used = fill, Ceiling = maxFill };
+            { Used = fill, Ceiling = maxFill, MissingLimit = maxFill == null ? "待填占用率上限" : null };
     }
 
     private void Refresh(bool validate = false)
@@ -371,6 +378,27 @@ public partial class InductorView : UserControl
 
     internal static bool IsValid(Design d) => d.Core >= 0 && d.Core < Ring.Catalog.Length &&
         d.Method is 0 or 1 && !(d.Method == 1 && d.Auto) && d.CurrentUnit is 0 or 1 && d.LUnit is >= 0 and <= 2;
+
+    internal ModuleProgress Progress()
+    {
+        var d = Capture();
+        bool started = new[] { d.Limit, d.L, d.Rms, d.Count, d.Al, d.Retention, d.Bmax,
+            d.Bare, d.Coated, d.Strands, d.Jmax, d.FillMax }.Any(value => !string.IsNullOrWhiteSpace(value));
+        DesignStep Step(string title, int page)
+        {
+            string name = Ui.T(title, Ui.Section(title));
+            if (!started) return new(name, false);
+            try
+            {
+                var check = Calculate(page);
+                if (check.Violation != null) return new(name, false, Ui.Metric(check.Violation));
+                return check.MissingLimit == null ? new(name, true) : new(name, false, Hint: Ui.Metric(check.MissingLimit));
+            }
+            catch (MissingInput ex) { return new(name, false, Hint: ex.Message); }
+            catch (ArgumentException ex) { return new(name, false, Ui.T($"请检查{title}", $"Check {name}"), ex.Message); }
+        }
+        return new(started, Ui.T("磁芯与绕组校核通过", "Checks passed"), Titles.Select(Step).ToArray());
+    }
 
     internal DesignSection[] ReportSections()
     {

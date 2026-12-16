@@ -28,6 +28,18 @@ public partial class DashboardView : UserControl
             choice.SelectionChanged += (_, _) => Recalculate();
     }
 
+    internal void ShowProgress(ModuleProgress inductor, ModuleProgress capacitor, ModuleProgress devices, ModuleProgress losses)
+    {
+        InductorProgress.DataContext = inductor;
+        CapacitorProgress.DataContext = capacitor;
+        DeviceProgress.DataContext = devices;
+        LossProgress.DataContext = losses;
+        var modules = new[] { inductor, capacitor, devices, losses };
+        int done = modules.Count(module => module.Complete);
+        CompletionText.Text = Ui.T($"已完成 {done} / {modules.Length} 个模块", $"{done} / {modules.Length} complete");
+        CompletionText.Foreground = done == modules.Length ? Ready : (Brush)FindResource("AccentBrush");
+    }
+
     internal Inputs Capture() => new(OutputPowerTextBox.Text, InputVoltageTextBox.Text, GridFrequencyTextBox.Text,
         OutputVoltageTextBox.Text, SwitchingFrequencyTextBox.Text, EfficiencyTextBox.Text, PowerFactorTextBox.Text,
         OperatingModeComboBox.SelectedIndex, OutputPowerUnitComboBox.SelectedIndex, InputVoltageUnitComboBox.SelectedIndex,
