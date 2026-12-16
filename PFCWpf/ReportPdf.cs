@@ -169,9 +169,6 @@ internal sealed class ReportPdf : IDisposable
     private static string Value(double? value, string unit, string format = "F2") => PfcConditions.Value(value, unit, format);
     private string TotalLabel => report.Losses.Complete ? "估算总损耗" : "已计算项小计";
     private string Coverage => $"{report.Losses.Count} / {report.Losses.Items.Length} 项";
-    private string DeviceStatus(PowerDevice? part) => part == null ? "未应用" :
-        part.Volts < report.Conditions.Output ? "耐压不足，需重选" : "满足耐压初筛";
-
     private void Overview()
     {
         var c = report.Conditions;
@@ -250,18 +247,19 @@ internal sealed class ReportPdf : IDisposable
         {
             y += 34;
             Text(label, Left + 10, y, 10.5f, Muted);
-            void Part(PowerDevice? d, float x)
+            void Part(ArmReport arm, float x)
             {
-                var color = status ? d?.Volts >= report.Conditions.Output ? Teal : Orange : Ink;
-                string value = d != null ? read(d) : status || label == "已应用型号" ? "未应用" : "—";
+                var d = arm.Applied;
+                var color = status ? arm.Warning == null ? Teal : Orange : Ink;
+                string value = status ? arm.Warning ?? "符合筛选条件" : d != null ? read(d) : label == "已应用型号" ? "未应用" : "—";
                 End(value, x, y, 10.5f, color, true, 164);
             }
-            Part(report.High.Applied, high);
-            Part(report.Line.Applied, line);
+            Part(report.High, high);
+            Part(report.Line, line);
             Box(Left, y + 12, Span, .6f, Hairline);
         }
         Row("已应用型号", d => d.Model);
-        Row("器件类型", d => d.Family);
+        Row("厂家 / 类型", d => $"{d.Manufacturer ?? "英飞凌"} / {d.Family}");
         Row("封装", d => d.Package);
         Row("额定耐压", d => $"{d.Volts} V");
         Row("连续电流", d => $"{d.Amps} A");
@@ -269,11 +267,11 @@ internal sealed class ReportPdf : IDisposable
         Row("典型饱和压降", d => d.Family == PowerDevice.Igbt ? d.ConductionText : "不适用");
         Row("典型栅极电荷", d => $"{d.GateCharge} nC");
         Row("工作结温范围", d => d.JunctionText);
-        Row("耐压初筛", DeviceStatus, true);
+        Row("选型校核", _ => "", true);
         Text("选型依据", Left, 561, 14, Ink, true);
-        Text($"耐压初筛下限取总览输出电压 {report.Conditions.Output:G8} V。表中只列出当前方案已应用的器件。", Left, 590, 10.5f, Ink);
-        Text("连续电流取壳温 25 °C 时的额定值，导通电阻取结温 25 °C 时的最大值。", Left, 614, 10.5f, Ink);
-        Text("饱和压降与栅极电荷取原厂典型值。未提供的参数以“—”表示。", Left, 638, 10.5f, Ink);
+        Text($"母线 {report.Conditions.Output:G8} V、输入有效值 {Value(report.Conditions.InputRms, "A")} 分别加裕量后，与手动下限取较大值。", Left, 590, 10.5f, Ink);
+        Text("内置器件按壳温 25 °C 的连续电流、结温 25 °C 的最大导通电阻初筛。", Left, 614, 10.5f, Ink);
+        Text("自定义器件采用录入值。电流初筛未计开关纹波和热降额。缺失参数以“—”表示。", Left, 638, 10.5f, Ink);
         if (report.High.Applied?.CurrentNote is string note) Text(note, Left, 664, 10, Orange);
         Box(Left, 688, Span, 85, Pale);
         Text("当前筛选条件", Left + 12, 710, 11, Blue, true);

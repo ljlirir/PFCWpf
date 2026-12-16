@@ -1,0 +1,110 @@
+<Window x:Class="PFCWpf.DeviceEditor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource Text.DeviceLib}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Width="580" Height="610" MinWidth="520" MinHeight="490" FontFamily="Microsoft YaHei UI"
+        FontSize="14" Foreground="#182334" Background="#F1F5FA">
+    <Window.Resources>
+        <Style TargetType="TextBox" BasedOn="{StaticResource FieldTextBoxStyle}">
+            <Setter Property="Height" Value="32"/><Setter Property="FontSize" Value="14"/>
+            <Setter Property="MaxLength" Value="24"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Outline" CornerRadius="5" BorderBrush="#C9D5E4" BorderThickness="1" Background="White">
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Outline" Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#435977"/><Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,0,0,3"/>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="18,12">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,10">
+            <TextBlock Text="{DynamicResource Text.DeviceLib}" FontWeight="Bold" FontSize="20" VerticalAlignment="Center"/>
+            <ComboBox x:Name="Library" Margin="20,0,0,0" Style="{StaticResource FormChoiceStyle}" AutomationProperties.Name="{DynamicResource Text.ChoosePart}"/>
+        </DockPanel>
+        <Border Grid.Row="1" Background="White" CornerRadius="9" BorderBrush="{StaticResource BorderBrushLight}" BorderThickness="1" Padding="12,8">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <UniformGrid Columns="2">
+                        <StackPanel x:Name="MakerGroup" Margin="6,4">
+                            <TextBlock x:Name="MakerLabel" Style="{StaticResource Caption}" Text="{DynamicResource Text.Maker}"/>
+                            <TextBox x:Name="Maker" MaxLength="40" AutomationProperties.LabeledBy="{Binding ElementName=MakerLabel}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="ModelGroup" Margin="6,4">
+                            <TextBlock x:Name="ModelLabel" Style="{StaticResource Caption}" Text="{DynamicResource Text.PartName}"/>
+                            <TextBox x:Name="Model" MaxLength="40" AutomationProperties.LabeledBy="{Binding ElementName=ModelLabel}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="FamilyGroup" Margin="6,4">
+                            <TextBlock x:Name="FamilyLabel" Style="{StaticResource Caption}" Text="{DynamicResource Text.DeviceType}"/>
+                            <ComboBox x:Name="Family" Style="{StaticResource FormChoiceStyle}" Height="32" AutomationProperties.LabeledBy="{Binding ElementName=FamilyLabel}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="PackageGroup" Margin="6,4">
+                            <TextBlock x:Name="PackageLabel" Style="{StaticResource Caption}" Text="{DynamicResource Text.Package}"/>
+                            <TextBox x:Name="Package" MaxLength="40" AutomationProperties.LabeledBy="{Binding ElementName=PackageLabel}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="VoltsGroup" Margin="6,4">
+                            <TextBlock x:Name="VoltsLabel" Style="{StaticResource Caption}" Text="{DynamicResource Text.VRating}"/>
+                            <TextBox x:Name="Volts" AutomationProperties.LabeledBy="{Binding ElementName=VoltsLabel}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="AmpsGroup" Margin="6,4">
+                            <TextBlock x:Name="AmpsLabel" Style="{StaticResource Caption}" Text="{DynamicResource Text.IdRating}"/>
+                            <TextBox x:Name="Amps" AutomationProperties.LabeledBy="{Binding ElementName=AmpsLabel}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="ConductGroup" Margin="6,4">
+                            <TextBlock x:Name="ConductLabel" Style="{StaticResource Caption}" />
+                            <TextBox x:Name="Conduct" AutomationProperties.LabeledBy="{Binding ElementName=ConductLabel}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="ChargeGroup" Margin="6,4">
+                            <TextBlock x:Name="ChargeLabel" Style="{StaticResource Caption}" Text="{DynamicResource Text.QgValue}"/>
+                            <TextBox x:Name="Charge" AutomationProperties.LabeledBy="{Binding ElementName=ChargeLabel}"/>
+                        </StackPanel>
+                    </UniformGrid>
+                    <Border BorderThickness="0,1,0,0" BorderBrush="#DFE8F4" Margin="6,8,6,2" Padding="0,8,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Text.OptionalData}" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="Advice" TextWrapping="Wrap" Foreground="#526784" FontSize="12" Margin="0,3,0,3"/>
+                        </StackPanel>
+                    </Border>
+                    <UniformGrid Columns="2">
+                        <StackPanel x:Name="RiseGroup" Margin="6,4">
+                            <TextBlock x:Name="RiseLabel" Style="{StaticResource Caption}" Text="{DynamicResource Text.TRise}"/>
+                            <TextBox x:Name="Rise" AutomationProperties.LabeledBy="{Binding ElementName=RiseLabel}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="FallGroup" Margin="6,4">
+                            <TextBlock x:Name="FallLabel" Style="{StaticResource Caption}" Text="{DynamicResource Text.TFall}"/>
+                            <TextBox x:Name="Fall" AutomationProperties.LabeledBy="{Binding ElementName=FallLabel}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="VfGroup" Margin="6,4">
+                            <TextBlock x:Name="VfLabel" Style="{StaticResource Caption}" Text="{DynamicResource Text.DiodeVf}"/>
+                            <TextBox x:Name="Vf" AutomationProperties.LabeledBy="{Binding ElementName=VfLabel}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="LowGroup" Margin="6,4">
+                            <TextBlock x:Name="LowLabel" Style="{StaticResource Caption}" Text="{DynamicResource Text.MinTj}"/>
+                            <TextBox x:Name="Low" AutomationProperties.LabeledBy="{Binding ElementName=LowLabel}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="TopGroup" Margin="6,4">
+                            <TextBlock x:Name="TopLabel" Style="{StaticResource Caption}" Text="{DynamicResource Text.MaxTj}"/>
+                            <TextBox x:Name="TjMax" AutomationProperties.LabeledBy="{Binding ElementName=TopLabel}"/>
+                        </StackPanel>
+                    </UniformGrid>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+        <Grid Grid.Row="2" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock x:Name="Message" Foreground="#526784" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" Margin="2,0,10,0"/>
+            <Button Grid.Column="1" Content="{DynamicResource Text.CancelPart}" Style="{StaticResource HeaderButtonStyle}" Margin="0,0,8,0" IsCancel="True"/>
+            <Button Grid.Column="2" x:Name="Commit" Content="{DynamicResource Text.CommitPart}" Style="{StaticResource HeaderButtonStyle}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Click="Commit_Click" IsDefault="True"/>
+        </Grid>
+    </Grid>
+</Window>

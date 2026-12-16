@@ -10,12 +10,18 @@ namespace PFCWpf;
 public partial class DeviceView : UserControl
 {
     private PfcConditions supply = PfcConditions.Empty;
-    internal sealed record Plan(DeviceArm High, DeviceArm Line, bool IsHigh = true);
+    private sealed record Candidate(PowerDevice Part, PowerLosses.LegEstimate Loss, bool Applied)
+    {
+        public string LossText => PfcConditions.Value(Loss.Watts, "W", Loss.Watts is > 0 and < .01 ? "G3" : "F2");
+        public string LossHint => Loss.Description;
+        public string Label => $"{Part.Maker} · {Part.Model} · {Part.Package}";
+    }
+    private Candidate? Selected => CandidateGrid.SelectedItem as Candidate;
     internal static readonly Plan Blank = new(new(PowerDevice.Sic), new(PowerDevice.Si));
     internal Plan Design { get; private set; } = Blank;
     private bool updating;
-    internal PowerDevice? AppliedHigh => PowerDevice.Find(Design.High.Applied);
-    internal PowerDevice? AppliedLine => PowerDevice.Find(Design.Line.Applied);
+    internal PowerDevice? AppliedHigh => Design.Find(Design.High.Applied);
+    internal PowerDevice? AppliedLine => Design.Find(Design.Line.Applied);
     private bool High => Design.IsHigh;
     private DeviceArm Arm
     {
@@ -38,10 +44,11 @@ public partial class DeviceView : UserControl
             ShowArm();
         };
         PackageBox.SelectionChanged += (_, _) => Refresh();
-        foreach (var field in new[] { Voltage, Current, Limit, Characteristic })
+        foreach (var field in new[] { Voltage, Current, Limit, Characteristic, VoltageMargin, CurrentMargin })
             field.TextChanged += (_, _) => Refresh();
         BindUnit(Voltage, VoltageUnit, 1000m);
         BindUnit(Current, CurrentUnit, 0.001m);
+        SortBox.SelectionChanged += (_, _) => Refresh(previewFirst: true);
         ShowArm();
     }
 
@@ -74,8 +81,6 @@ public partial class DeviceView : UserControl
         Refresh();
     }
 
-    private decimal OutputVoltage => (decimal)(supply.Output ?? 0);
-
     internal void Apply(Plan plan, PfcConditions conditions)
     {
         supply = conditions;
@@ -94,7 +99,8 @@ public partial class DeviceView : UserControl
         LowFrequencyArmButton.IsChecked = !High;
         DeviceTypeComboBox.ItemsSource = High ? PowerDevice.HighTypes : PowerDevice.LineTypes;
         DeviceTypeComboBox.SelectedItem = a.Family;
-        PackageBox.ItemsSource = DeviceArm.Packages(a.Family);
+        PackageBox.ItemsSource = Design.Packages(a.Family);
+        (VoltageMargin.Text, CurrentMargin.Text) = (a.VoltageMargin, a.CurrentMargin);
         PackageBox.SelectedItem = a.Package;
         (VoltageUnit.SelectedIndex, CurrentUnit.SelectedIndex) = (a.VoltageUnit, a.CurrentUnit);
         (Voltage.Text, Current.Text, Limit.Text, Characteristic.Text) = (a.Voltage, a.Current, a.Limit, a.Characteristic);
@@ -103,29 +109,49 @@ public partial class DeviceView : UserControl
         LimitUnitText.Text = igbt ? "V" : "mΩ";
         CharacteristicLabel.Text = High ? Ui.T("典型栅极电荷上限", "Max. typ. Qg") : Ui.T("参考结温", "Reference Tj");
         CharacteristicUnitText.Text = High ? "nC" : "°C";
-        ConductColumn.Header = igbt ? Ui.T("典型饱和压降", "Typ. VCE(sat)") : Ui.T("最大导通电阻", "Max. RDS(on)");
-        ExtraColumn.Header = High ? Ui.T("典型栅极电荷", "Typ. Qg") : Ui.T("工作结温", "Junction temp.");
-        ExtraColumn.Binding = High ? new Binding(nameof(PowerDevice.GateCharge)) { StringFormat = "{0} nC" }
-                                   : new Binding(nameof(PowerDevice.JunctionText));
-        ExtraColumn.CanUserSort = High;
-        TestConditions.Text = igbt ? Ui.T("连续电流按壳温 25 °C，压降按额定电流、结温 25 °C", "IC at Tc = 25 °C; VCE at rated IC and Tj = 25 °C") : Ui.T("连续电流按壳温 25 °C，导通电阻按结温 25 °C", "ID at Tc = 25 °C; RDS(on) at Tj = 25 °C");
+        ConductColumn.Header = igbt ? "VCE(sat)" : "RDS(on)";
+        ExtraColumn.Header = High ? "Qg" : Ui.T("工作结温", "Tj range");
+        ExtraColumn.Binding = High ? new Binding("Part.GateCharge") { StringFormat = "{0} nC" }
+                                   : new Binding("Part.JunctionText");
+        int order = Math.Max(0, SortBox.SelectedIndex);
+        SortBox.ItemsSource = new[] { Ui.T("预计损耗 ↑", "Loss ↑"), igbt ? "VCE(sat) ↑" : "RDS(on) ↑",
+            Ui.T("额定电流 ↓", "Current ↓"), Ui.T("额定耐压 ↓", "Voltage ↓"), Ui.T("型号 A–Z", "Model A–Z") };
+        SortBox.SelectedIndex = order;
+        TestConditions.SetResourceReference(TextBlock.TextProperty, High ? "Text.SortLossHF" : "Text.SortLossLF");
+        LossTitle.ToolTip = High ? Ui.T("整条高频桥臂的导通与开关损耗之和。", "HF leg: conduction plus switching.") :
+            Ui.T("整条工频桥臂的导通损耗。", "Line leg: conduction only.");
         updating = false;
         Refresh();
     }
 
-    private void Refresh()
+    private void Refresh(bool previewFirst = false)
     {
         if (updating) return;
         var a = Arm with { Voltage = Voltage.Text, Current = Current.Text, VoltageUnit = VoltageUnit.SelectedIndex,
             CurrentUnit = CurrentUnit.SelectedIndex, Limit = Limit.Text, Characteristic = Characteristic.Text,
-            Package = (string)PackageBox.SelectedItem };
-        PowerDevice[] matches;
+            VoltageMargin = VoltageMargin.Text, CurrentMargin = CurrentMargin.Text, Package = (string)PackageBox.SelectedItem };
+        Candidate[] matches = [];
         string? error = null;
-        try { matches = a.Matches(High, OutputVoltage); }
-        catch (ArgumentException ex) { error = ex.Message; matches = []; }
-        var preview = matches.FirstOrDefault(d => d.Model == a.Preview) ?? matches.FirstOrDefault(d => d.Model == a.Applied)
-                      ?? matches.FirstOrDefault();
-        Arm = a with { Preview = preview?.Model };
+        DeviceFilter? filter = null;
+        try
+        {
+            filter = a.Filter(High, supply);
+            var candidates = Design.Parts.Where(d => filter.Accepts(a, d)).Select(d =>
+                new Candidate(d, PowerLosses.EstimateLeg(supply, d, High, Ui.English), a.Applied == d.Model));
+            var sorted = SortBox.SelectedIndex switch
+            {
+                1 => candidates.OrderBy(row => row.Part.Conduction),
+                2 => candidates.OrderByDescending(row => row.Part.Amps),
+                3 => candidates.OrderByDescending(row => row.Part.Volts),
+                4 => candidates.OrderBy(row => row.Part.Model, StringComparer.OrdinalIgnoreCase),
+                _ => candidates.OrderBy(row => row.Loss.Watts ?? double.PositiveInfinity)
+            };
+            matches = sorted.ThenBy(row => row.Part.Conduction).ThenBy(row => row.Part.Model, StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+        catch (ArgumentException ex) { error = ex.Message; }
+        var preview = previewFirst ? matches.FirstOrDefault() :
+            matches.FirstOrDefault(row => row.Part.Model == a.Preview) ?? matches.FirstOrDefault(row => row.Applied) ?? matches.FirstOrDefault();
+        Arm = a with { Preview = preview?.Part.Model };
         updating = true;
         CandidateGrid.ItemsSource = matches;
         CandidateGrid.SelectedItem = preview;
@@ -134,37 +160,44 @@ public partial class DeviceView : UserControl
         CandidateCount.Text = Ui.T($"共 {matches.Length} 款", $"{matches.Length} found");
         EmptyMessage.Text = matches.Length > 0 ? "" : error != null ? Ui.T("请修正筛选条件。", "Check the filter values.") : Ui.T("没有匹配的器件，请放宽筛选条件或重置。", "No matches. Adjust or reset the filters.");
         PreviewEmpty.Text = error != null ? Ui.T("请检查输入值", "Check values") : preview == null ? Ui.T("暂无匹配器件", "No matches") : "";
-        bool excluded = a.Applied != null && !matches.Any(d => d.Model == a.Applied);
+        bool excluded = a.Applied != null && !matches.Any(row => row.Applied);
         Hint.Foreground = error != null || excluded ? Warning : Muted;
-        Hint.Text = error ?? (excluded ? Ui.T($"已应用的 {a.Applied} 不在本次筛选结果中。", $"Applied device {a.Applied} is outside these filters.") : supply.Output.HasValue ?
-            Ui.T($"总览初筛：耐压 ≥ {supply.Output:G8} V。", $"Overview: voltage rating ≥ {supply.Output:G8} V.") : Ui.T("请在总览填写输出电压，当前仅按手动条件筛选。", "Manual filters only. Enter output voltage in Overview."));
-        Hint.ToolTip = Ui.T("以设计总览的输出电压为耐压下限，手动设置更高时取较大值。", "Minimum rating uses the higher of output voltage and the manual limit.");
+        string rating = filter == null ? "" : Ui.T($"初筛 ≥ {filter.Volts:0.###} V  /  ≥ {filter.Amps:0.###} A", $"Min. {filter.Volts:0.###} V  /  {filter.Amps:0.###} A");
+        string? note = excluded ? Ui.T($"{a.Applied} 需重选", $"Reselect {a.Applied}") : PendingRatings;
+        Hint.Text = error ?? (filter is { Volts: 0, Amps: 0 } && note != null ? note : rating + (note == null ? "" : $"  ·  {note}"));
+        Hint.ToolTip = Hint.Text + "\n" + Ui.T("母线电压、输入电流有效值分别乘以 (1 + 裕量%)，与手动下限取较大值。裕量留空按 0% 计算。\n电流仅作初筛，未计开关纹波和温度降额。",
+            "Use the greater of the manual minimum and bus voltage or input RMS × (1 + margin%). Blank = 0%.\nCurrent screening excludes ripple and thermal derating.");
+        VoltageMargin.ToolTip = CurrentMargin.ToolTip = Hint.ToolTip;
         ShowPreview();
     }
 
     private void CandidateChanged(object sender, SelectionChangedEventArgs e)
     {
         if (updating) return;
-        Arm = Arm with { Preview = (CandidateGrid.SelectedItem as PowerDevice)?.Model };
+        Arm = Arm with { Preview = Selected?.Part.Model };
         ShowPreview();
     }
 
-    private void DisplayApplied(TextBlock label, string? model)
+    private void DisplayApplied(TextBlock label, DeviceArm arm, bool high)
     {
-        var device = PowerDevice.Find(model);
-        var invalid = device != null && device.Volts < OutputVoltage;
-        label.Text = invalid ? Ui.T($"{model} · 需重选", $"{model} · Reselect") : model ?? Ui.T("未应用", "None");
-        label.Foreground = invalid ? Warning : model == null ? Muted : (Brush)FindResource("AccentBrush");
-        label.ToolTip = invalid ? Ui.T("已选器件不满足总览初筛下限，请重新选择。", "Select a device that meets the minimum voltage rating.") : model;
+        var model = arm.Applied;
+        var device = Design.Find(model);
+        bool invalid;
+        try { invalid = device != null && !arm.Filter(high, supply).Accepts(arm, device); }
+        catch (ArgumentException) { invalid = true; }
+        label.Text = model == null ? Ui.T("未应用", "None") : invalid ? Ui.T($"{model} · 需重选", $"{model} · Reselect") : model;
+        label.Foreground = model == null ? Muted : invalid ? Warning : Brushes.SeaGreen;
+        label.ToolTip = label.Text;
     }
 
     private void ShowPreview()
     {
-        var d = CandidateGrid.SelectedItem as PowerDevice;
-        DisplayApplied(HighApplied, Design.High.Applied);
-        DisplayApplied(LineApplied, Design.Line.Applied);
+        var d = Selected?.Part;
+        DisplayApplied(HighApplied, Design.High, true);
+        DisplayApplied(LineApplied, Design.Line, false);
         PreviewPanel.Visibility = d == null ? Visibility.Collapsed : Visibility.Visible;
-        DataSheet.Visibility = d == null ? Visibility.Collapsed : Visibility.Visible;
+        DataSheet.Visibility = d is { Custom: false } ? Visibility.Visible : Visibility.Collapsed;
+        EditPart.Visibility = d is { Custom: true } ? Visibility.Visible : Visibility.Collapsed;
         ApplyButton.IsEnabled = d != null;
         ApplyButton.Content = d != null && d.Model == Arm.Applied ? Ui.T("取消应用", "Remove device") : Ui.T("应用所选器件", "Apply device");
         if (d == null)
@@ -174,7 +207,8 @@ public partial class DeviceView : UserControl
         }
         PreviewEmpty.Text = "";
         PreviewModel.Text = d.Model;
-        DetailType.Text = Ui.T($"英飞凌  ·  {d.Family}", $"Infineon  ·  {Ui.DeviceLabel(d.Family)}");
+        DetailType.Text = $"{d.Maker}  ·  {Ui.DeviceLabel(d.Family)}";
+        DetailType.ToolTip = Selected!.Label;
         DetailVoltage.Text = $"{d.Volts} V";
         DetailCurrent.Text = $"{d.Amps} A";
         CurrentDescription.Text = d.CurrentNote == null ? Ui.T("连续电流", "DC current") : Ui.T("连续电流 · 表 2", "DC (Table 2)");
@@ -183,8 +217,13 @@ public partial class DeviceView : UserControl
         DetailConduct.Text = d.ConductionText;
         DetailExtraLabel.Text = High ? Ui.T("典型栅极电荷", "Typ. Qg") : Ui.T("工作结温", "Tj range");
         DetailExtra.Text = High ? $"{d.GateCharge} nC" : d.JunctionText;
-        PackageCaption.Text = Ui.T($"{d.Package} 示意图", $"{d.Package} outline");
+        PackageCaption.Text = d.Custom ? Ui.T("通用示意图", "Illustration") : Ui.T($"{d.Package} 示意图", $"{d.Package} outline");
         Sketch.Source = PackageSketch.Draw(d);
+        if (d.Custom)
+        {
+            DetailConduct.ToolTip = Ui.T("使用当前方案中录入的参数。", "Uses the ratings entered in this design.");
+            return;
+        }
         DataSheet.ToolTip = Ui.T($"查看英飞凌 {d.Model} 原厂资料", $"View Infineon {d.Model} datasheet");
         DetailConduct.ToolTip = d.Family switch
         {
@@ -195,9 +234,25 @@ public partial class DeviceView : UserControl
         };
     }
 
+    private void NewPart_Click(object sender, RoutedEventArgs e) => OpenEditor(null);
+    private void EditPart_Click(object sender, RoutedEventArgs e) => OpenEditor(Selected?.Part);
+
+    private void OpenEditor(PowerDevice? part)
+    {
+        var editor = new DeviceEditor(Design, part) { Owner = Window.GetWindow(this) };
+        if (editor.ShowDialog() != true || editor.Edited is not { } edited) return;
+        Apply(editor.Updated, supply);
+        if (Selected?.Part.Model != edited.Model)
+        {
+            Hint.Foreground = Warning;
+            Hint.Text = Ui.T($"{edited.Model} 已加入方案，未通过当前筛选。", $"{edited.Model} added to design, outside current filters.");
+            Hint.ToolTip = $"{Hint.Text}\n{Hint.ToolTip}";
+        }
+    }
+
     private void Apply_Click(object sender, RoutedEventArgs e)
     {
-        if (CandidateGrid.SelectedItem is not PowerDevice d) return;
+        if (Selected?.Part is not PowerDevice d) return;
         Arm = Arm with { Applied = Arm.Applied == d.Model ? null : d.Model };
         Refresh();
     }
@@ -210,7 +265,7 @@ public partial class DeviceView : UserControl
 
     private void Source_Click(object sender, RoutedEventArgs e)
     {
-        if (CandidateGrid.SelectedItem is not PowerDevice d) return;
+        if (Selected?.Part is not { Custom: false } d) return;
         try { Process.Start(new ProcessStartInfo(d.Source) { UseShellExecute = true }); }
         catch (Win32Exception ex) { MessageBox.Show(ex.Message, Ui.T("无法打开原厂资料", "Cannot open datasheet")); }
     }

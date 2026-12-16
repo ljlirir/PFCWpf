@@ -14,38 +14,53 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
 
     private static string Text(bool english, string zh, string en) => english ? en : zh;
 
-    // Single-phase totem-pole boost in rectifier operation. Within each arm the two
-    // identical devices share conduction time; the whole arm carries the line current.
-    internal static PowerLosses Calculate(PfcConditions c, PowerDevice? high, PowerDevice? line,
-        Func<CoreDesign> readCore, Func<WindingDesign> readWire, Func<CapacitorRipple> readCap, bool english = false)
+    internal sealed record LegEstimate(LossItem Conduction, LossItem? Switching)
+    {
+        public double? Watts => Switching == null ? Conduction.Watts : Conduction.Watts + Switching.Watts;
+        public string Description => Switching == null ? Conduction.Detail : Conduction.Detail + "\n" + Switching.Detail;
+    }
+
+    // Each candidate and the system breakdown use the same complete bridge leg.
+    internal static LegEstimate EstimateLeg(PfcConditions c, PowerDevice? part, bool high, bool english)
     {
         string? modeError = c.Mode == "CCM" ? null : Text(english, $"当前为 {c.Mode}，此项仅支持 CCM。", $"{c.Mode} selected. This estimate requires CCM.");
         string? busError = c.VoltageError ?? modeError;
         string? currentError = busError ?? (c.InputRms == null ? Text(english, "请在总览补充输出功率、效率和功率因数。", "Enter output power, efficiency and power factor in Overview.") : null);
-        string? DeviceError(PowerDevice? part, string arm) => currentError ??
-            (part == null ? Text(english, $"请在器件选型中应用{arm}桥臂型号。", $"Apply a device to the {arm} leg.") :
-            part.Volts < c.Output ? Text(english, $"{part.Model} 耐压不足，请重新选型。", $"Voltage rating too low for {part.Model}. Select another device.") : null);
-        string? highError = DeviceError(high, Text(english, "高频", "HF")), lineError = DeviceError(line, Text(english, "工频", "line"));
+        string arm = high ? Text(english, "高频", "HF") : Text(english, "工频", "line");
+        string? error = currentError ?? (part == null
+            ? Text(english, $"请在器件选型中应用{arm}桥臂型号。", $"Apply a device to the {arm} leg.")
+            : part.Volts < (decimal?)c.Output ? Text(english, $"{part.Model} 耐压不足，请重新选型。", $"Voltage rating too low for {part.Model}. Select another device.") : null);
+        string title = high ? Text(english, "高频桥臂导通", "HF conduction") : Text(english, "工频桥臂导通", "Line conduction");
         double? avg = 2 * Math.Sqrt(2) / Math.PI * c.InputRms;
-        var highOn = Conduction(Text(english, "高频桥臂导通", "HF conduction"), high, highError);
-        var lineOn = Conduction(Text(english, "工频桥臂导通", "Line conduction"), line, lineError);
-        LossItem Conduction(string title, PowerDevice? part, string? error)
+        LossItem Conduction()
         {
             if (error != null || part == null) return new(title, null, error ?? Text(english, "未应用器件", "Device not applied"));
             if (part.Family == PowerDevice.Igbt)
             {
                 // Rectification uses the antiparallel diode, not the forward VCE(sat).
                 // Infineon IKW30/40/50N65H5, static characteristics, VF typ. at 25 °C.
-                double? vf = part.Model switch { "IKW30N65H5" => 1.55, "IKW40N65H5" or "IKW50N65H5" => 1.45, _ => null };
+                double? vf = part.Custom ? (double?)part.DiodeVf : part.Model switch { "IKW30N65H5" => 1.55, "IKW40N65H5" or "IKW50N65H5" => 1.45, _ => null };
                 return vf == null ? new(title, null, Text(english, "缺少反并联二极管压降。", "Missing diode forward voltage.")) :
                     new(title, avg * vf, Text(english, $"{part.Model} · 反并联二极管 {vf} V × 整流平均电流 {avg:F2} A", $"{part.Model} · diode Vf {vf} V × average rectified current {avg:F2} A"));
             }
+            string basis = part.Custom ? Text(english, "录入导通电阻", "entered RDS(on)") :
+                Text(english, "25 °C 最大导通电阻", "max. RDS(on) at 25 °C");
             return new(title, c.InputRms * c.InputRms * (double)part.Conduction / 1000,
-                Text(english, $"{part.Model} · {c.InputRms:F2} A 有效值，25 °C 最大导通电阻 {part.ConductionText}", $"{part.Model} · {c.InputRms:F2} A RMS, max. RDS(on) at 25 °C: {part.ConductionText}"));
+                Text(english, $"{part.Model} · {c.InputRms:F2} A 有效值，{basis} {part.ConductionText}", $"{part.Model} · {c.InputRms:F2} A RMS, {basis}: {part.ConductionText}"));
         }
-        var sw = (highError ?? c.SwitchingError) is string problem ? new LossItem(Text(english, "高频开关", "HF switching"), null, problem) :
-            Switching(high!, c.Output!.Value, avg!.Value, c.KHz!.Value, english);
+        if (!high) return new(Conduction(), null);
+        var sw = (error ?? c.SwitchingError) is string problem ? new LossItem(Text(english, "高频开关", "HF switching"), null, problem) :
+            Switching(part!, c.Output!.Value, avg!.Value, c.KHz!.Value, english);
+        return new(Conduction(), sw);
+    }
 
+    // Single-phase totem-pole boost in rectifier operation. Within each arm the two
+    // identical devices share conduction time; the whole arm carries the line current.
+    internal static PowerLosses Calculate(PfcConditions c, PowerDevice? high, PowerDevice? line,
+        Func<CoreDesign> readCore, Func<WindingDesign> readWire, Func<CapacitorRipple> readCap, bool english = false)
+    {
+        var hf = EstimateLeg(c, high, true, english);
+        var lf = EstimateLeg(c, line, false, english);
         LossItem copper, coreLoss, capacitor;
         try
         {
@@ -74,7 +89,7 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
                 Text(english, $"高频 {cap.HighRms:F2} A / {cap.HighOhms * 1000:G5} mΩ（{(cap.MeasuredHigh.HasValue ? "手填" : "估算")}）", $"HF {cap.HighRms:F2} A / {cap.HighOhms * 1000:G5} mΩ ({(cap.MeasuredHigh.HasValue ? "manual" : "estimated")})"));
         }
         catch (ArgumentException e) { capacitor = new(Text(english, "电容 ESR 损耗", "Capacitor ESR"), null, e.Message); }
-        return new([highOn, lineOn, sw, copper, coreLoss, capacitor], c.Watts);
+        return new([hf.Conduction, lf.Conduction, hf.Switching!, copper, coreLoss, capacitor], c.Watts);
     }
 
     // Infineon dynamic characteristics, typical values: SiC Etot [µJ] at VDD, ID;
@@ -88,6 +103,7 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
         LossItem Overlap(double rise, double fall) => new(name,
             0.5 * bus * avg * (rise + fall) * khz * 1e-6,
             Text(english, $"{part.Model} · 按典型上升 / 下降时间 {rise} / {fall} ns 估算交叠损耗，不含反向恢复和输出电容损耗", $"{part.Model} · overlap from rise/fall times {rise}/{fall} ns. Excludes reverse recovery and output capacitance."));
+        if (part.RiseNs is decimal rise && part.FallNs is decimal fall) return Overlap((double)rise, (double)fall);
         return part.Model switch
         {
             "IMW65R050M2H" => Energy(120, 400, 18.2),

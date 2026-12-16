@@ -1,22 +1,28 @@
 ﻿using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace PFCWpf;
 
-internal sealed record PowerDevice(string Model, string Family, string Package, int Volts, int Amps,
-    decimal Conduction, decimal GateCharge)
+internal sealed record PowerDevice(string Model, string Family, string Package, decimal Volts, decimal Amps,
+    decimal Conduction, decimal GateCharge, string? Manufacturer = null, decimal? RiseNs = null,
+    decimal? FallNs = null, decimal? DiodeVf = null, decimal? MinTj = null, decimal? MaxTj = null)
 {
     public const string Sic = "SiC MOSFET", Gan = "GaN HEMT", Si = "硅 MOSFET", Igbt = "IGBT";
     public static readonly string[] HighTypes = [Sic, Gan, Si], LineTypes = [Si, Igbt];
-    public string JunctionText => JunctionRange is { } t ? $"{t.Min} ~ {t.Max} °C" : "—";
-    public string? CurrentNote => Model == "IMZA120R040M2H"
+    [JsonIgnore] public bool Custom => Manufacturer != null;
+    [JsonIgnore] public string Maker => Manufacturer ?? Ui.T("英飞凌", "Infineon");
+    [JsonIgnore] public string JunctionText => JunctionRange is { } t ? $"{t.Min} ~ {t.Max} °C" : "—";
+    [JsonIgnore] public string? CurrentNote => Model == "IMZA120R040M2H"
         ? Ui.T("手册首页与表 2 的电流标注不一致。此处按表 2 取壳温 25 °C 时的 48 A，壳温 100 °C 时为 34 A。", "The cover and Table 2 differ. Table 2 specifies 48 A at 25 °C and 34 A at 100 °C case temperature.") : null;
-    public string Source => Family == Sic || Model == "IGL65R110D2"
+    [JsonIgnore] public string Source => Family == Sic || Model == "IGL65R110D2"
         ? $"https://www.infineon.com/assets/row/public/documents/24/49/infineon-{Model.ToLowerInvariant()}-datasheet-en.pdf"
         : $"https://www.infineon.com/part/{Model}";
-    public string ConductionText => Family == Igbt ? $"{Conduction} V" : $"{Conduction} mΩ";
-    public string ConductionName => Family == Igbt ? "典型饱和压降" : "最大导通电阻";
+    [JsonIgnore] public string ConductionText => Family == Igbt ? $"{Conduction} V" : $"{Conduction} mΩ";
+    [JsonIgnore] public string ConductionName => Family == Igbt ? "典型饱和压降" : "最大导通电阻";
     // Only families offered for the line arm have a junction-temperature filter.
-    public (int Min, int Max)? JunctionRange => Family switch
+    [JsonIgnore] public (decimal Min, decimal Max)? JunctionRange => Custom
+        ? MinTj.HasValue && MaxTj.HasValue ? (MinTj.Value, MaxTj.Value) : null
+        : Family switch
     {
         Si => (-55, 150), Igbt => (-40, 175), _ => null
     };
@@ -42,17 +48,37 @@ internal sealed record PowerDevice(string Model, string Family, string Package, 
         new("IKW50N65H5", Igbt, "TO-247-3", 650, 80, 1.65m, 120)
     ];
 
-    public static PowerDevice? Find(string? model) => Array.Find(Catalog, d => d.Model == model);
+    internal void ValidateCustom()
+    {
+        static bool Invalid(string? text) => string.IsNullOrWhiteSpace(text) || text.Length > 40 ||
+            text != text.Trim() || text.Any(char.IsControl);
+        if (Invalid(Model) || Invalid(Manufacturer) || Invalid(Package) || Package == DeviceArm.AllPackages ||
+            !HighTypes.Contains(Family) && !LineTypes.Contains(Family))
+            throw new ArgumentException(Ui.T("请填写厂家、型号、类型和具体封装。", "Enter manufacturer, model, type and package."));
+        if (Volts is <= 0 or > 1000000 || Amps is <= 0 or > 1000000 || Conduction is <= 0 or > 1000000 ||
+            GateCharge is <= 0 or > 1000000 || RiseNs is <= 0 or > 1000000 || FallNs is <= 0 or > 1000000 ||
+            DiodeVf is <= 0 or > 1000)
+            throw new ArgumentException(Ui.T("额定值和器件参数须为有效正数。", "Ratings and device values must be positive and in range."));
+        if (RiseNs.HasValue != FallNs.HasValue || (Family == Igbt ? RiseNs.HasValue : DiodeVf.HasValue))
+            throw new ArgumentException(Ui.T("请核对器件类型，上升和下降时间须同时填写或同时留空。", "Check type and provide both rise and fall times or neither."));
+        if (MinTj.HasValue != MaxTj.HasValue || MinTj < -273.15m || MaxTj > 2000 || MinTj >= MaxTj)
+            throw new ArgumentException(Ui.T("结温范围须成对填写，且 −273.15 ≤ 下限 < 上限 ≤ 2000 °C。", "Provide both temperatures with −273.15 ≤ min < max ≤ 2000 °C."));
+    }
+}
+
+internal sealed record DeviceFilter(decimal Volts, decimal Amps, decimal? Limit, decimal? Extra, bool High)
+{
+    internal bool Accepts(DeviceArm arm, PowerDevice d) => d.Family == arm.Family &&
+        (arm.Package == DeviceArm.AllPackages || d.Package == arm.Package) && d.Volts >= Volts && d.Amps >= Amps &&
+        (Limit == null || d.Conduction <= Limit) && (Extra == null || (High ? d.GateCharge <= Extra :
+            d.JunctionRange is { } t && Extra >= t.Min && Extra <= t.Max));
 }
 
 internal sealed record DeviceArm(string Family, string Package = DeviceArm.AllPackages, string Voltage = "", string Current = "",
     string Limit = "", string Characteristic = "", int VoltageUnit = 0, int CurrentUnit = 0,
-    string? Preview = null, string? Applied = null)
+    string? Preview = null, string? Applied = null, string VoltageMargin = "", string CurrentMargin = "")
 {
     public const string AllPackages = "全部封装";
-    public static string[] Packages(string family) =>
-        [AllPackages, .. PowerDevice.Catalog.Where(d => d.Family == family).Select(d => d.Package).Distinct()];
-
     public static bool TryNumber(string text, out decimal value) =>
         decimal.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value) ||
         decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
@@ -65,14 +91,23 @@ internal sealed record DeviceArm(string Family, string Package = DeviceArm.AllPa
         return value;
     }
 
-    public PowerDevice[] Matches(bool high, decimal output)
+    private static decimal Margin(string text, string label)
     {
-        var minV = Math.Max(output, (Read(Voltage, Ui.T("最低耐压", "Minimum voltage")) ?? 0) * (VoltageUnit == 1 ? 1000 : 1));
-        var minA = (Read(Current, Ui.T("最小连续电流", "Minimum current")) ?? 0) * (CurrentUnit == 1 ? .001m : 1);
+        if (string.IsNullOrWhiteSpace(text)) return 1;
+        if (!TryNumber(text, out var value) || value is < 0 or > 10000)
+            throw new ArgumentException(Ui.T($"{label}应为 0 至 10000%。", $"{label} must be 0–10000%."));
+        return 1 + value / 100;
+    }
+
+    // Preliminary continuous-current screen, using the overview's RMS input current.
+    internal DeviceFilter Filter(bool high, PfcConditions supply)
+    {
+        var bus = (decimal)(supply.Output ?? 0) * Margin(VoltageMargin, Ui.T("耐压裕量", "Voltage margin"));
+        var rms = (decimal)(supply.InputRms ?? 0) * Margin(CurrentMargin, Ui.T("电流裕量", "Current margin"));
+        var minV = Math.Max(bus, (Read(Voltage, Ui.T("最低耐压", "Minimum voltage")) ?? 0) * (VoltageUnit == 1 ? 1000 : 1));
+        var minA = Math.Max(rms, (Read(Current, Ui.T("最小连续电流", "Minimum current")) ?? 0) * (CurrentUnit == 1 ? .001m : 1));
         var limit = Read(Limit, Family == PowerDevice.Igbt ? Ui.T("饱和压降上限", "VCE(sat) limit") : Ui.T("导通电阻上限", "RDS(on) limit"));
         var extra = Read(Characteristic, high ? Ui.T("栅极电荷上限", "Gate charge limit") : Ui.T("参考结温", "Junction temperature"), !high);
-        return PowerDevice.Catalog.Where(d => d.Family == Family && (Package == AllPackages || d.Package == Package)
-            && d.Volts >= minV && d.Amps >= minA && (limit == null || d.Conduction <= limit)
-            && (extra == null || (high ? d.GateCharge <= extra : d.JunctionRange is { } t && extra >= t.Min && extra <= t.Max))).ToArray();
+        return new(minV, minA, limit, extra, high);
     }
 }

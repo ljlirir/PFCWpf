@@ -16,6 +16,7 @@ internal sealed record DesignScheme(int Version, DashboardView.Inputs Overview, 
     // Changing the visible arm or highlighting a candidate does not edit the design.
     internal bool HasChangesSince(DesignScheme saved) =>
         Overview != saved.Overview || Inductor != saved.Inductor || Capacitor != saved.Capacitor ||
+        !Devices.Additions.SequenceEqual(saved.Devices.Additions) ||
         Devices.High with { Preview = null } != saved.Devices.High with { Preview = null } ||
         Devices.Line with { Preview = null } != saved.Devices.Line with { Preview = null };
 

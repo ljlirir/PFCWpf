@@ -74,6 +74,12 @@ internal static class PackageSketch
             {
                 var face = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, bold ? FontWeights.Bold : FontWeights.Normal, FontStretches.Normal);
                 var label = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, size, Brushes.LightGray, 1);
+                if (label.Width > w - 8)
+                {
+                    label.MaxTextWidth = w - 8;
+                    label.MaxLineCount = 1;
+                    label.Trimming = TextTrimming.CharacterEllipsis;
+                }
                 dc.DrawText(label, new Point((w - label.Width) / 2, y));
             }
             string mark = device.Family switch { PowerDevice.Sic => "SiC", PowerDevice.Gan => "GaN", PowerDevice.Igbt => "IGBT", _ => "Si" };
