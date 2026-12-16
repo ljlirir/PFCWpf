@@ -115,7 +115,7 @@
     <sys:String x:Key="Text.Pieces">只</sys:String>
     <sys:String x:Key="Text.HoldTip">取纹波和保持时间所需容量中的较大值。此处按理想电容计算，选型时再计入容量偏差和 ESR。</sys:String>
     <sys:String x:Key="Text.HighSource">高频电流来源</sys:String>
-    <sys:String x:Key="Text.Estimate">CCM 估算</sys:String>
+    <sys:String x:Key="Text.Estimate">自动估算</sys:String>
     <sys:String x:Key="Text.HighTip">整组电容的高频纹波电流有效值</sys:String>
     <sys:String x:Key="Text.HighRms">高频电流有效值</sys:String>
     <sys:String x:Key="Text.LowEsrTip">两倍电网频率下的等效串联电阻</sys:String>

@@ -62,6 +62,7 @@ public partial class LossView : UserControl
             NoteTitle.Text = Ui.T("待补充或检查", "Inputs to check");
             NextSteps.Text = string.Join("\n", result.Items.Where(x => !x.Watts.HasValue).Select(x => x.Detail).Distinct());
         }
-        Scope.Text = Ui.T("按 CCM 单相整流估算。铜损取 20 °C 直流电阻，磁芯按开关纹波估算。未计驱动、辅助电源及布线损耗。", "Single-phase CCM. Uses DC resistance at 20 °C and switching ripple for core loss. Excludes drivers, auxiliary supply and wiring.");
+        Scope.Text = c.Pulsed ? Ui.T($"{c.ModeName} · 正弦平均电流，零电流开通，仅估算关断损耗。铜损按 20 °C 直流电阻。未计残余开通、驱动、辅助电源和布线损耗。",
+            $"{c.ModeName} · Sinusoidal average current. Turn-off only, DCR at 20 °C. Excludes residual turn-on, drivers, auxiliary supply and wiring.") : Ui.T("按 CCM 单相整流估算。铜损取 20 °C 直流电阻，磁芯按开关纹波估算。未计驱动、辅助电源及布线损耗。", "Single-phase CCM. Uses DC resistance at 20 °C and switching ripple for core loss. Excludes drivers, auxiliary supply and wiring.");
     }
 }

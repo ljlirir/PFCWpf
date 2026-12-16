@@ -26,6 +26,7 @@ internal sealed record CapacitorBank(PfcConditions Bus, double? Limit, double? H
     public double? LowRms => Load / Math.Sqrt(2);
     // TI Power Tips: Predicting output-capacitor ripple in a boost PFC circuit (CCM).
     public double? HighRms => !Estimate ? MeasuredHigh :
+        Bus.Pulsed ? Load * Bus.Wave?.CapacitorFactor :
         Bus.Mode == "CCM" && Bus.VoltageError == null ?
         Load * Math.Sqrt(8 * Math.Sqrt(2) * Bus.Output!.Value / (3 * Math.PI * Bus.Input!.Value) - 1.5) : null;
     public double? TotalRms => LowRms is double low && HighRms is double high ? double.Hypot(low, high) : null;

@@ -166,64 +166,82 @@
                         <ScrollViewer x:Name="Fields" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="3,12,3,6">
                             <Grid>
                                 <StackPanel x:Name="RippleForm">
-                                    <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="{DynamicResource Text.Method}" VerticalAlignment="Center"/>
-                                        <ComboBox x:Name="Method" Style="{StaticResource InputComboBoxStyle}"/>
-                                    </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="{DynamicResource Text.RippleLimit}" VerticalAlignment="Center"/>
-                                        <Border Style="{StaticResource Field}">
-                                            <DockPanel>
-                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
-                                                    <ComboBox x:Name="LimitUnit" Width="66" SelectedIndex="0" Style="{StaticResource ParameterUnitComboBoxStyle}">
-                                                        <ComboBoxItem Content="A"/>
-                                                        <ComboBoxItem Content="mA"/>
-                                                    </ComboBox>
-                                                </Border>
-                                                <TextBox x:Name="Limit" AutomationProperties.Name="{DynamicResource Text.RippleLimit}" Style="{StaticResource InputTextBoxStyle}"/>
-                                            </DockPanel>
-                                        </Border>
-                                    </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="{DynamicResource Text.LSource}" VerticalAlignment="Center"/>
-                                        <Border Style="{StaticResource Field}" Background="#F1F5FA">
-                                            <UniformGrid Columns="2">
-                                                <RadioButton x:Name="Auto" Style="{StaticResource Choice}" Content="{DynamicResource Text.Auto}"/>
-                                                <RadioButton x:Name="Manual" Style="{StaticResource Choice}" Content="{DynamicResource Text.Manual}" IsChecked="True"/>
-                                            </UniformGrid>
-                                        </Border>
-                                    </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="{DynamicResource Text.SelectedL}" VerticalAlignment="Center"/>
-                                        <Border Style="{StaticResource Field}">
-                                            <DockPanel>
-                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
-                                                    <ComboBox x:Name="LUnit" Width="66" SelectedIndex="0" Style="{StaticResource ParameterUnitComboBoxStyle}">
-                                                        <ComboBoxItem Content="μH"/>
-                                                        <ComboBoxItem Content="mH"/>
-                                                        <ComboBoxItem Content="H"/>
-                                                    </ComboBox>
-                                                </Border>
-                                                <TextBox x:Name="L" AutomationProperties.Name="{DynamicResource Text.SelectedL}" Style="{StaticResource InputTextBoxStyle}"/>
-                                            </DockPanel>
-                                        </Border>
-                                    </DockPanel>
-                                    <DockPanel Height="39" Margin="0,0,0,8">
-                                        <TextBlock Width="145" Text="{DynamicResource Text.InputRms}" VerticalAlignment="Center"/>
-                                        <Border Style="{StaticResource Field}">
-                                            <DockPanel>
-                                                <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
-                                                    <TextBlock Style="{StaticResource Unit}" Text="A"/>
-                                                </Border>
-                                                <Grid ToolTip="{DynamicResource Text.CurrentTip}">
-                                                    <TextBox x:Name="Rms" AutomationProperties.Name="{DynamicResource Text.InputRms}" Style="{StaticResource InputTextBoxStyle}"/>
-                                                    <TextBlock x:Name="OverviewRms" Margin="11,0,0,0" VerticalAlignment="Center"
-                                                               Foreground="{StaticResource AccentBrush}" IsHitTestVisible="False"/>
-                                                </Grid>
-                                            </DockPanel>
-                                        </Border>
-                                    </DockPanel>
-                                    <TextBlock Text="{DynamicResource Text.InductorTip}" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
+                                    <StackPanel x:Name="PulseForm" Visibility="Collapsed">
+                                        <DockPanel Height="39" Margin="0,0,0,8">
+                                            <TextBlock x:Name="PulseLTitle" Width="145" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource Field}">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource Unit}" Text="μH"/>
+                                                    <Grid>
+                                                        <TextBox x:Name="PulseL" AutomationProperties.Name="L (μH)" Style="{StaticResource InputTextBoxStyle}"/>
+                                                        <TextBlock x:Name="AutoLHint" Margin="11,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" IsHitTestVisible="False"/>
+                                                    </Grid>
+                                                </DockPanel>
+                                            </Border>
+                                        </DockPanel>
+                                        <TextBlock x:Name="PulseTip" FontSize="13" Foreground="#526784" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                                        <TextBlock x:Name="PulseInfo" FontSize="13" Foreground="#2465BA" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="CcmForm">
+                                        <DockPanel Height="39" Margin="0,0,0,8">
+                                            <TextBlock Width="145" Text="{DynamicResource Text.Method}" VerticalAlignment="Center"/>
+                                            <ComboBox x:Name="Method" Style="{StaticResource InputComboBoxStyle}"/>
+                                        </DockPanel>
+                                        <DockPanel Height="39" Margin="0,0,0,8">
+                                            <TextBlock Width="145" Text="{DynamicResource Text.RippleLimit}" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource Field}">
+                                                <DockPanel>
+                                                    <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
+                                                        <ComboBox x:Name="LimitUnit" Width="66" SelectedIndex="0" Style="{StaticResource ParameterUnitComboBoxStyle}">
+                                                            <ComboBoxItem Content="A"/>
+                                                            <ComboBoxItem Content="mA"/>
+                                                        </ComboBox>
+                                                    </Border>
+                                                    <TextBox x:Name="Limit" AutomationProperties.Name="{DynamicResource Text.RippleLimit}" Style="{StaticResource InputTextBoxStyle}"/>
+                                                </DockPanel>
+                                            </Border>
+                                        </DockPanel>
+                                        <DockPanel Height="39" Margin="0,0,0,8">
+                                            <TextBlock Width="145" Text="{DynamicResource Text.LSource}" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource Field}" Background="#F1F5FA">
+                                                <UniformGrid Columns="2">
+                                                    <RadioButton x:Name="Auto" Style="{StaticResource Choice}" Content="{DynamicResource Text.Auto}"/>
+                                                    <RadioButton x:Name="Manual" Style="{StaticResource Choice}" Content="{DynamicResource Text.Manual}" IsChecked="True"/>
+                                                </UniformGrid>
+                                            </Border>
+                                        </DockPanel>
+                                        <DockPanel Height="39" Margin="0,0,0,8">
+                                            <TextBlock Width="145" Text="{DynamicResource Text.SelectedL}" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource Field}">
+                                                <DockPanel>
+                                                    <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
+                                                        <ComboBox x:Name="LUnit" Width="66" SelectedIndex="0" Style="{StaticResource ParameterUnitComboBoxStyle}">
+                                                            <ComboBoxItem Content="μH"/>
+                                                            <ComboBoxItem Content="mH"/>
+                                                            <ComboBoxItem Content="H"/>
+                                                        </ComboBox>
+                                                    </Border>
+                                                    <TextBox x:Name="L" AutomationProperties.Name="{DynamicResource Text.SelectedL}" Style="{StaticResource InputTextBoxStyle}"/>
+                                                </DockPanel>
+                                            </Border>
+                                        </DockPanel>
+                                        <DockPanel Height="39" Margin="0,0,0,8">
+                                            <TextBlock Width="145" Text="{DynamicResource Text.InputRms}" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource Field}">
+                                                <DockPanel>
+                                                    <Border DockPanel.Dock="Right" CornerRadius="0,5,5,0" Background="#EDF2F8">
+                                                        <TextBlock Style="{StaticResource Unit}" Text="A"/>
+                                                    </Border>
+                                                    <Grid ToolTip="{DynamicResource Text.CurrentTip}">
+                                                        <TextBox x:Name="Rms" AutomationProperties.Name="{DynamicResource Text.InputRms}" Style="{StaticResource InputTextBoxStyle}"/>
+                                                        <TextBlock x:Name="OverviewRms" Margin="11,0,0,0" VerticalAlignment="Center"
+                                                                   Foreground="{StaticResource AccentBrush}" IsHitTestVisible="False"/>
+                                                    </Grid>
+                                                </DockPanel>
+                                            </Border>
+                                        </DockPanel>
+                                        <TextBlock Text="{DynamicResource Text.InductorTip}" FontSize="12" Foreground="#65758A" TextWrapping="Wrap" Margin="0,2,0,2"/>
+                                    </StackPanel>
                                 </StackPanel>
                                 <StackPanel x:Name="CoreForm" Visibility="Collapsed">
                                     <DockPanel Height="33" Margin="0,0,0,5">

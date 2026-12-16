@@ -101,10 +101,10 @@ public partial class InductorView
         WireAdvice.Foreground = Muted;
         try
         {
-            double current = InputCurrent();
+            double current = WindingCurrent();
             double density = Read(Jmax, 1000);
             double? limit = string.IsNullOrWhiteSpace(FillMax.Text) ? null : Read(FillMax, 100);
-            wireChoice = WireGauge.Suggest(current, density, supply.KHz, SelectedRing, turns, limit);
+            wireChoice = WireGauge.Suggest(current, density, OperatingConditions.Wave?.MaxKHz ?? supply.KHz, SelectedRing, turns, limit);
             if (wireChoice is not { } choice)
             {
                 WireAdvice.Text = Ui.T("没有合适线规，请检查频率或窗口", "No fit. Check frequency and window.");

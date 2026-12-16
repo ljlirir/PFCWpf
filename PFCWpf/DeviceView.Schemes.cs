@@ -56,7 +56,7 @@ public partial class DeviceView
     }
 
     private string? PendingRatings => supply.Output == null ? Ui.T("待填写输出电压", "Enter output V") :
-        supply.InputRms == null ? Ui.T("待补全输入电流工况", "Need input RMS") : supply.VoltageError;
+        supply.WaveError ?? (supply.InputRms == null ? Ui.T("待补全输入电流工况", "Need input RMS") : supply.VoltageError);
 
     internal ModuleProgress Progress()
     {

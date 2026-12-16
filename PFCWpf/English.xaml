@@ -115,7 +115,7 @@
     <sys:String x:Key="Text.Pieces">pcs</sys:String>
     <sys:String x:Key="Text.HoldTip">The larger requirement determines the ideal capacitance. Selection accounts for tolerance and ESR.</sys:String>
     <sys:String x:Key="Text.HighSource">HF current source</sys:String>
-    <sys:String x:Key="Text.Estimate">CCM estimate</sys:String>
+    <sys:String x:Key="Text.Estimate">Auto estimate</sys:String>
     <sys:String x:Key="Text.HighTip">High-frequency RMS ripple current of the bank</sys:String>
     <sys:String x:Key="Text.HighRms">HF RMS current</sys:String>
     <sys:String x:Key="Text.LowEsrTip">ESR at twice the line frequency</sys:String>

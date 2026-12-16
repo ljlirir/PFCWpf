@@ -34,7 +34,7 @@
             <Button Style="{StaticResource FolderIconButtonStyle}" />
             <Label x:Name="Scheme" Style="{StaticResource SchemeNameStyle}" />
         </StackPanel>
-        <local:ConditionsBar Grid.Row="1" x:Name="ConditionsBar"/>
+        <local:ConditionsBar Grid.Row="1" x:Name="ConditionsBar" HorizontalAlignment="Right" Width="601"/>
         <Border Grid.Row="2" Style="{StaticResource Panel}" Margin="0,12" Padding="0,10">
             <UniformGrid Columns="4">
                 <UniformGrid.Resources>

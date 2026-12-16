@@ -9,7 +9,8 @@ public partial class InductorView : UserControl
 {
     internal sealed record Design(int Method, bool Auto, string Limit, int CurrentUnit,
         string L, int LUnit, string Rms, int Core, string Count, string Al, string Retention,
-        string Bmax, string Bare, string Coated, string Strands, string Jmax, string FillMax, bool CurveBias = false);
+        string Bmax, string Bare, string Coated, string Strands, string Jmax, string FillMax, bool CurveBias = false,
+        string PulseInductance = "");
     internal static readonly Design Default = new(0, false, "", 0, "", 0, "", 1,
         "", "", "", "", "", "", "", "", "", CurveBias: true);
     private static readonly string[] Titles = ["电感量计算", "磁芯选型", "绕组设计"];
@@ -32,7 +33,7 @@ public partial class InductorView : UserControl
         Core.ItemsSource = Ring.Catalog;
         foreach (var tab in new[] { RippleTab, CoreTab, WireTab })
             tab.Checked += (_, _) => { CloseSearch(); Fields.ScrollToTop(); Refresh(); };
-        foreach (var field in new[] { Limit, L, Rms, StackCount, Al, Retention, Bmax, Bare, Coated, Strands, Jmax, FillMax })
+        foreach (var field in new[] { PulseL, Limit, L, Rms, StackCount, Al, Retention, Bmax, Bare, Coated, Strands, Jmax, FillMax })
             field.TextChanged += (_, _) => Refresh();
         Manual.Checked += (_, _) => Refresh();
         Auto.Checked += (_, _) => Refresh();
@@ -108,8 +109,34 @@ public partial class InductorView : UserControl
         public double? Used { get; init; }
         public double? Ceiling { get; init; }
     }
-    private string? ConditionError => supply.VoltageError ?? supply.SwitchingError ??
-        (supply.Mode != "CCM" ? Ui.T($"当前为 {supply.Mode}，电感计算仅支持 CCM。请在设计总览切换模式。", $"{supply.Mode} selected. Switch to CCM in Overview to calculate inductance.") : null);
+    private string? ConditionError => supply.VoltageError ?? supply.SwitchingError;
+    internal PfcConditions OperatingConditions { get; private set; } = PfcConditions.Empty;
+    internal event Action<PfcConditions>? OperatingChanged;
+    private bool ManualPulse => !string.IsNullOrWhiteSpace(PulseL.Text);
+    private double SelectedL() => supply.Pulsed
+        ? ManualPulse ? Read(PulseL) : PfcWaveform.Target(supply)
+        : SelectedInductance(PeakVoltTime());
+
+    private PfcConditions ResolveConditions()
+    {
+        if (!supply.Pulsed || supply.PulseInputError != null) return supply;
+        double selected;
+        try { selected = SelectedL(); }
+        catch (ArgumentException ex) { return supply.WithInductance(error: ex.Message); }
+        var preliminary = supply.WithInductance(selected);
+        if (preliminary.Wave == null || string.IsNullOrWhiteSpace(StackCount.Text)) return preliminary;
+        try
+        {
+            var point = CoreFor(selected);
+            if (point.Extrapolated) return preliminary;
+            return supply.WithInductance(point.Design.MicroHenries, wound: true);
+        }
+        catch (ArgumentException) { return preliminary; } // Core not ready: keep the electrical design usable.
+    }
+
+    private PfcWaveform Wave => OperatingConditions.Wave ?? throw (supply.PulseInputError != null
+        ? new MissingInput(supply.PulseInputError) : new ArgumentException(OperatingConditions.WaveError ?? NeedCurrent));
+    private double WindingCurrent() => supply.Pulsed ? Wave.Rms : InputCurrent();
     private static string NeedCurrent => Ui.T("请在电感量计算页填写输入电流，或在总览补充功率、效率和功率因数。", "Enter input current under Inductance or power, efficiency and power factor in Overview.");
     private double InputCurrent() => string.IsNullOrWhiteSpace(Rms.Text)
         ? supply.InputRms ?? throw new MissingInput(NeedCurrent) : Read(Rms);
@@ -151,23 +178,33 @@ public partial class InductorView : UserControl
         if (AutoBias.IsChecked == true)
         {
             // The bias point is the crest of the rectified line current, before switching ripple.
-            double crest = Math.Sqrt(2) * InputCurrent();
+            double crest = Math.Sqrt(2) * (supply.Pulsed ? supply.InputRms ?? throw new MissingInput(NeedCurrent) : InputCurrent());
             (turns, retained) = ring.Solve(selected, stackAl, crest);
+            // For CrM/DCM the target is an upper bound. Round down on the
+            // monotonic biased-L curve, then recompute retention at the new N.
+            if (supply.Pulsed && stackAl * turns * turns * retained / 100000 > selected * (1 + 1e-12))
+            {
+                turns--;
+                retained = Ring.RetentionPercent(ring.Field(turns, crest));
+            }
             bias = ring.Field(turns, crest);
         }
         else
         {
             retained = Read(Retention, 100);
-            turns = Math.Ceiling(Math.Sqrt(selected * 100000 / (stackAl * retained)));
+            double exact = Math.Sqrt(selected * 100000 / (stackAl * retained));
+            turns = supply.Pulsed ? Math.Floor(exact + 1e-12) : Math.Ceiling(exact);
             if (turns > 1e6) throw new ArgumentException(Ui.T("匝数过大，请检查电感系数与保留率。", "Too many turns. Check AL and retention."));
         }
+        if (turns < 1) throw new ArgumentException(Ui.T("单匝电感已超过目标，请降低 AL 或减少叠片。", "One turn exceeds the target. Reduce AL or the stack."));
         return new(new(ring.Code, count, turns, stackAl * turns * turns * retained / 100000,
             ring.Ae * count, ring.VolumeCm3 * count, ring.OD - ring.ID + 2 * ring.Height * count), retained, bias);
     }
 
-    private OperatingCore OperatingPoint() => CoreFor(SelectedInductance(PeakVoltTime()));
+    private OperatingCore OperatingPoint() => CoreFor(SelectedL());
     internal CoreDesign ReadCore()
     {
+        if (supply.Pulsed) _ = Wave;
         var point = OperatingPoint();
         if (point.Extrapolated) throw new ArgumentException(Ui.T("AL 保留率低于 30%，请调整磁芯或输入实测保留率。",
             "AL retention below 30%. Change the core or enter measured retention."));
@@ -184,14 +221,21 @@ public partial class InductorView : UserControl
 
     internal WindingDesign ReadWinding()
     {
-        double current = InputCurrent();
+        double current = WindingCurrent();
         var wire = ReadWire();
-        return new(current, wire.Area, wire.Coated, !string.IsNullOrWhiteSpace(Rms.Text));
+        return new(current, wire.Area, wire.Coated, !supply.Pulsed && !string.IsNullOrWhiteSpace(Rms.Text));
     }
 
     private Check Calculate(int page, OperatingCore? point = null)
     {
-        double voltTime = PeakVoltTime();
+        var pulse = supply.Pulsed ? Wave : null;
+        if (page == 0 && pulse != null)
+            return new("设计电感上限", $"{pulse.TargetUh:G6} μH", pulse.Warning,
+                (OperatingConditions.Wound ? "取整后电感量" : "选用电感量", $"{pulse.ActualUh:G6} μH"),
+                ("峰值 / 绕组有效值", $"{pulse.Peak:F2} / {pulse.Rms:F2} A"),
+                ("实际开关频率", pulse.Frequencies),
+                supply.Mode == "DCM" ? ("最小零电流占比", $"{pulse.IdlePercent:F2}%") : ("平均开关频率", $"{pulse.MeanKHz:F2} kHz"));
+        double voltTime = pulse == null ? PeakVoltTime() : 0;
         if (page == 0)
         {
             double limit = Read(Limit) * IScale;
@@ -204,13 +248,13 @@ public partial class InductorView : UserControl
                 (reverse ? "最小电感量" : "最大纹波峰峰值", reverse ? $"{minimum:F2} μH" : $"{ripple:F2} A"), ("允许纹波峰峰值", $"{limit:F2} A"));
         }
 
-        double current = InputCurrent();
+        double current = WindingCurrent();
         point ??= OperatingPoint();
         var core = point.Design;
         double turns = core.Turns, actual = core.MicroHenries;
         if (page == 1)
         {
-            double peak = Math.Sqrt(2) * current + voltTime / actual / 2;
+            double peak = pulse?.Peak ?? (Math.Sqrt(2) * current + voltTime / actual / 2);
             double flux = point.BiasOe.HasValue ? Ring.FluxTesla(SelectedRing.Field(turns, peak)) : actual * peak / (turns * core.AreaMm2);
             double? allowed = string.IsNullOrWhiteSpace(Bmax.Text) ? null : Read(Bmax, 10);
             string? status = flux > allowed ? "磁密超限" : point.Extrapolated ? "偏置过深" : null;
@@ -233,12 +277,33 @@ public partial class InductorView : UserControl
             { Used = fill, Ceiling = maxFill, MissingLimit = maxFill == null ? "待填占用率上限" : null };
     }
 
+    private void ShowPulseDesign()
+    {
+        PulseForm.Visibility = supply.Pulsed ? Visibility.Visible : Visibility.Collapsed;
+        CcmForm.Visibility = supply.Pulsed ? Visibility.Collapsed : Visibility.Visible;
+        if (!supply.Pulsed) return;
+        PulseLTitle.Text = Ui.T("指定电感（选填）", "Override L (optional)");
+        AutoLHint.Text = !ManualPulse && supply.Wave is { } model ? Ui.T($"{model.TargetUh:G6}（自动）", $"{model.TargetUh:G6} (auto)") : "";
+        PulseTip.Text = supply.Mode == "DCM" ? Ui.T($"DCM · 定频，波峰处目标零电流占比 {supply.IdlePercent:G5}%。", $"DCM · fixed frequency, {supply.IdlePercent:G5}% target idle time at line crest.") :
+            Ui.T($"CrM · 最低频率 {supply.KHz:G5} kHz。", $"CrM · minimum {supply.KHz:G5} kHz.") +
+            (supply.CeilingKHz is double ceiling ? Ui.T($"限频 {ceiling:G5} kHz，达到上限后插入零电流区间。", $" Capped at {ceiling:G5} kHz with idle time.") : Ui.T("自由变频。", " Free running."));
+        PulseTip.Text += Ui.T("电感留空时按总览计算。匝数向下取整，磁芯参数齐全后按实际电感复算。", " Leave L blank for automatic sizing. Turns round down. The wound L is used once the core is defined.");
+        PulseInfo.Text = OperatingConditions.Wave is not { } w ? "" :
+            Ui.T($"总览输入有效值 {supply.InputRms:F2} A · {(OperatingConditions.Wound ? "已按绕制值复算" : "暂按选用电感估算")} ",
+                $"Line RMS {supply.InputRms:F2} A · {(OperatingConditions.Wound ? "wound L" : "preliminary L")} ") +
+            (w.Limited ? Ui.T("· 含限频 DCM 区间", "· includes DCM") : "");
+    }
+
     private void Refresh(bool validate = false)
     {
         if (updating) return;
         updating = true;
+        var previous = OperatingConditions;
         try
         {
+            OperatingConditions = ResolveConditions();
+            ConditionsBar.Display(OperatingConditions);
+            ShowPulseDesign();
             int page = Page;
             PreviousStep.IsEnabled = page > 0;
             NextStep.IsEnabled = page < 2;
@@ -250,7 +315,7 @@ public partial class InductorView : UserControl
                 ? Ui.T($"{current:F2}（总览）", $"{current:F2} (auto)") : "";
             Auto.IsEnabled = Method.SelectedIndex == 0;
             Auto.Opacity = Auto.IsEnabled ? 1 : .47;
-            L.IsReadOnly = Auto.IsChecked == true;
+            L.IsReadOnly = !supply.Pulsed && Auto.IsChecked == true;
             L.Foreground = L.IsReadOnly ? Blue : Foreground;
             Retention.IsReadOnly = AutoBias.IsChecked == true;
             Retention.Foreground = Retention.IsReadOnly ? Blue : Foreground;
@@ -260,13 +325,13 @@ public partial class InductorView : UserControl
             {
                 1 => (Ui.T("磁芯尺寸", "Core dimensions"), "Kool Mµ  ·  μᵣ = 60", Ui.T("磁密校核", "Flux check")),
                 2 => (Ui.T("绕组截面", "Cross-section"), Ui.T("漆包圆铜线", "Round magnet wire"), Ui.T("绕组校核", "Winding check")),
-                _ => (Ui.T("电感预览", "Inductor"), Ui.T("结构示意", "Illustration"), Ui.T("纹波校核", "Ripple check"))
+                _ => (Ui.T("电感预览", "Inductor"), Ui.T("结构示意", "Illustration"), supply.Pulsed ? Ui.T("工况校核", "Mode check") : Ui.T("纹波校核", "Ripple check"))
             };
             Rows.Children.Clear();
             Sketch.Children.Clear();
             Meter.Visibility = Visibility.Collapsed;
             ErrorText.Text = "";
-            Metric.Text = Ui.Metric(page switch { 1 => "建议绕制匝数", 2 => "总铜截面积", _ => Method.SelectedIndex == 1 ? "最大纹波峰峰值" : "最小电感量" });
+            Metric.Text = Ui.Metric(page switch { 1 => "建议绕制匝数", 2 => "总铜截面积", _ => supply.Pulsed ? "设计电感上限" : Method.SelectedIndex == 1 ? "最大纹波峰峰值" : "最小电感量" });
             Result.Text = "—";
             if (page == 1)
             {
@@ -279,6 +344,7 @@ public partial class InductorView : UserControl
             try
             {
                 if (L.IsReadOnly) L.Text = (SelectedInductance(PeakVoltTime()) / LScale).ToString("G12");
+                if (supply.Pulsed) _ = Wave;
                 if (page > 0) point = OperatingPoint();
             }
             finally
@@ -326,13 +392,17 @@ public partial class InductorView : UserControl
         }
         catch (ArgumentException ex)
         {
-            Status.Text = Ui.T("待完善", "Incomplete");
+            Status.Text = supply.Pulsed && ex is not MissingInput ? Ui.T("需调整", "Review") : Ui.T("待完善", "Incomplete");
             Status.Foreground = ErrorText.Foreground = validate ? Warn : Muted;
             ErrorText.Text = ex.Message;
             if (Page == 2) Label(UseWire.IsEnabled ? Ui.T("应用推荐或手填线径和股数", "Apply a wire choice or enter dimensions") :
                 Ui.T("等待绕组参数", "Waiting for winding inputs"), 210, 106, Muted);
         }
-        finally { updating = false; }
+        finally
+        {
+            updating = false;
+            if (previous != OperatingConditions) OperatingChanged?.Invoke(OperatingConditions);
+        }
     }
 
     private void Calculate_Click(object sender, RoutedEventArgs e) => Refresh(validate: true);
@@ -341,13 +411,12 @@ public partial class InductorView : UserControl
     internal void SetConditions(PfcConditions conditions)
     {
         supply = conditions;
-        ConditionsBar.Display(conditions);
         Refresh();
     }
 
     internal Design Capture() => new(Method.SelectedIndex, Auto.IsChecked == true, Limit.Text, LimitUnit.SelectedIndex,
         Auto.IsChecked == true ? "" : L.Text, LUnit.SelectedIndex, Rms.Text, Core.SelectedIndex, StackCount.Text, Al.Text, AutoBias.IsChecked == true ? "" : Retention.Text, Bmax.Text,
-        Bare.Text, Coated.Text, Strands.Text, Jmax.Text, FillMax.Text, AutoBias.IsChecked == true);
+        Bare.Text, Coated.Text, Strands.Text, Jmax.Text, FillMax.Text, AutoBias.IsChecked == true, PulseL.Text);
 
     internal void Apply(Design d, int page = -1)
     {
@@ -357,6 +426,7 @@ public partial class InductorView : UserControl
             Method.SelectedIndex = d.Method;
             Auto.IsChecked = d.Auto;
             Manual.IsChecked = !d.Auto;
+            PulseL.Text = d.PulseInductance;
             LimitUnit.SelectedIndex = d.CurrentUnit;
             LUnit.SelectedIndex = d.LUnit;
             (Limit.Text, L.Text, Rms.Text) = (d.Limit, d.Auto ? "" : d.L, d.Rms);
@@ -382,7 +452,7 @@ public partial class InductorView : UserControl
     internal ModuleProgress Progress()
     {
         var d = Capture();
-        bool started = new[] { d.Limit, d.L, d.Rms, d.Count, d.Al, d.Retention, d.Bmax,
+        bool started = supply.Pulsed && OperatingConditions.Wave != null || new[] { d.PulseInductance, d.Limit, d.L, d.Rms, d.Count, d.Al, d.Retention, d.Bmax,
             d.Bare, d.Coated, d.Strands, d.Jmax, d.FillMax }.Any(value => !string.IsNullOrWhiteSpace(value));
         DesignStep Step(string title, int page)
         {
@@ -411,6 +481,10 @@ public partial class InductorView : UserControl
                 var check = Calculate(page, point);
                 ReportField[] inputs = page switch
                 {
+                    0 when supply.Pulsed => [new("工作模式", Wave.Limited ? "CrM / DCM" : supply.ModeName),
+                          new(ManualPulse ? "指定电感" : "自动电感", $"{SelectedL():G6} μH"),
+                          supply.Mode == "DCM" ? new("目标零电流占比", $"{supply.IdlePercent:G6}%") :
+                              new("频率上限", supply.CeilingKHz is double limit ? $"{limit:G6} kHz" : "不限")],
                     0 => [new("计算方式", Method.SelectedIndex == 0 ? "按纹波电流计算" : "按电感量反算纹波"),
                           new("电感取值", Auto.IsChecked == true ? "自动推荐" : "手动指定"),
                           new("工作模式", supply.Mode)],
@@ -418,8 +492,8 @@ public partial class InductorView : UserControl
                           new("单片标称 AL", $"{NominalAl:G6} nH/匝²"), new(point!.Extrapolated ? "AL 保留率（外推）" : point.BiasOe == null ? "AL 保留率（手动）" : "AL 保留率（曲线）", $"{point.Retained:F2}%")],
                     _ => [new("裸铜 / 含漆直径", $"{Read(Bare):G6} / {Read(Coated):G6} mm"),
                           new("并绕股数", $"{Read(Strands)} 股"),
-                          new("输入电流有效值", $"{InputCurrent():F2} A"),
-                          new("电流来源", string.IsNullOrWhiteSpace(Rms.Text) ? "设计总览" : "手动指定")]
+                          new(supply.Pulsed ? "绕组电流有效值" : "输入电流有效值", $"{WindingCurrent():F2} A"),
+                          new("电流来源", supply.Pulsed ? "半周波形积分" : string.IsNullOrWhiteSpace(Rms.Text) ? "设计总览" : "手动指定")]
                 };
                 return new(title, check.Metric, check.Value, check.Problem,
                     [.. inputs, .. check.Rows.Select(r => new ReportField(r.Label, r.Value))]);

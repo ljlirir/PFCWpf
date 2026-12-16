@@ -47,6 +47,10 @@ internal static class Ui
     // The same checks feed the Chinese report. Localize only their on-screen presentation.
     internal static string Metric(string value) => !English ? value : value switch
     {
+        "设计电感上限" => "Design L limit", "峰值 / 绕组有效值" => "Peak / winding RMS",
+        "实际开关频率" => "Switching range", "平均开关频率" => "Mean frequency",
+        "最小零电流占比" => "Min. idle time", "零流时间不足" => "Idle too short",
+        "低于最低频率" => "Below min. f", "全程限频" => "Fully capped",
         "最小电感量" => "Minimum L", "选用电感量" => "Selected L",
         "允许纹波峰峰值" => "Ripple limit (p-p)", "最大纹波峰峰值" => "Peak ripple (p-p)",
         "纹波超限" => "High ripple", "建议绕制匝数" => "Suggested turns",

@@ -34,6 +34,7 @@ namespace PFCWpf
                 if (currentPage != StartPage.Settings) UpdateDot.Visibility = Visibility.Visible;
             };
             _dashboardView.ConditionsChanged += SyncConditions;
+            _inductorView.OperatingChanged += SyncOperatingPoint;
             _dashboardView.ExportReportButton.Click += ExportReport_Click;
             _dashboardView.InductorProgress.Click += (_, _) => OpenModule(StartPage.Inductor, _dashboardView.InductorProgress,
                 _inductorView.RippleTab, _inductorView.CoreTab, _inductorView.WireTab);
@@ -204,7 +205,15 @@ namespace PFCWpf
         private void SyncConditions(PfcConditions conditions)
         {
             if (openingScheme) return;
+            var previous = _inductorView.OperatingConditions;
             _inductorView.SetConditions(conditions);
+            // No change event when loading a different design at the same operating point.
+            if (previous == _inductorView.OperatingConditions) SyncOperatingPoint(previous);
+        }
+
+        private void SyncOperatingPoint(PfcConditions conditions)
+        {
+            if (openingScheme) return;
             _capacitorView.SetConditions(conditions);
             _deviceView.SetConditions(conditions);
             if (PageHost.Content == _lossView) RefreshLosses();
@@ -213,7 +222,7 @@ namespace PFCWpf
 
         private void RefreshDesignProgress()
         {
-            var conditions = _dashboardView.Conditions;
+            var conditions = _inductorView.OperatingConditions;
             _dashboardView.ShowProgress(_inductorView.Progress(), _capacitorView.Progress(), _deviceView.Progress(),
                 CalculateLosses(conditions, Ui.English));
         }
@@ -231,14 +240,15 @@ namespace PFCWpf
 
         private void RefreshLosses()
         {
-            var conditions = _dashboardView.Conditions;
+            var conditions = _inductorView.OperatingConditions;
             _lossView.Display(conditions, CalculateLosses(conditions, Ui.English));
         }
 
         // Snapshot all editors before the PDF is written on a background thread.
         private DesignReport CaptureReport()
         {
-            var conditions = _dashboardView.ReportConditions();
+            _dashboardView.ReportConditions();
+            var conditions = _inductorView.OperatingConditions;
             return new(SchemeName, DateTime.Now, conditions,
                 _inductorView.ReportSections(), _capacitorView.ReportSections(),
                 _deviceView.ReportArm(true), _deviceView.ReportArm(false), CalculateLosses(conditions));

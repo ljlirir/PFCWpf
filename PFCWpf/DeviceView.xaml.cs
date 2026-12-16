@@ -165,8 +165,10 @@ public partial class DeviceView : UserControl
         string rating = filter == null ? "" : Ui.T($"初筛 ≥ {filter.Volts:0.###} V  /  ≥ {filter.Amps:0.###} A", $"Min. {filter.Volts:0.###} V  /  {filter.Amps:0.###} A");
         string? note = excluded ? Ui.T($"{a.Applied} 需重选", $"Reselect {a.Applied}") : PendingRatings;
         Hint.Text = error ?? (filter is { Volts: 0, Amps: 0 } && note != null ? note : rating + (note == null ? "" : $"  ·  {note}"));
-        Hint.ToolTip = Hint.Text + "\n" + Ui.T("母线电压、输入电流有效值分别乘以 (1 + 裕量%)，与手动下限取较大值。裕量留空按 0% 计算。\n电流仅作初筛，未计开关纹波和温度降额。",
-            "Use the greater of the manual minimum and bus voltage or input RMS × (1 + margin%). Blank = 0%.\nCurrent screening excludes ripple and thermal derating.");
+        Hint.ToolTip = Hint.Text + "\n" + (supply.Wave is { } wave ? Ui.T(
+            $"按桥臂有效值 {wave.Rms:F2} A 加裕量初筛。峰值 {wave.Peak:F2} A 需另核脉冲额定值与温升。",
+            $"Screen on {wave.Rms:F2} A RMS plus margin. Check {wave.Peak:F2} A peak and thermal ratings separately.") : Ui.T("母线电压、输入电流有效值分别乘以 (1 + 裕量%)，与手动下限取较大值。裕量留空按 0% 计算。\n电流仅作初筛，未计开关纹波和温度降额。",
+            "Use the greater of the manual minimum and bus voltage or input RMS × (1 + margin%). Blank = 0%.\nCurrent screening excludes ripple and thermal derating."));
         VoltageMargin.ToolTip = CurrentMargin.ToolTip = Hint.ToolTip;
         ShowPreview();
     }

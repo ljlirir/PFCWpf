@@ -99,11 +99,11 @@ internal sealed record DeviceArm(string Family, string Package = DeviceArm.AllPa
         return 1 + value / 100;
     }
 
-    // Preliminary continuous-current screen, using the overview's RMS input current.
+    // Preliminary continuous-current screen, using path RMS including the triangular pulses in CrM/DCM.
     internal DeviceFilter Filter(bool high, PfcConditions supply)
     {
         var bus = (decimal)(supply.Output ?? 0) * Margin(VoltageMargin, Ui.T("耐压裕量", "Voltage margin"));
-        var rms = (decimal)(supply.InputRms ?? 0) * Margin(CurrentMargin, Ui.T("电流裕量", "Current margin"));
+        var rms = (decimal)(supply.PathRms ?? 0) * Margin(CurrentMargin, Ui.T("电流裕量", "Current margin"));
         var minV = Math.Max(bus, (Read(Voltage, Ui.T("最低耐压", "Minimum voltage")) ?? 0) * (VoltageUnit == 1 ? 1000 : 1));
         var minA = Math.Max(rms, (Read(Current, Ui.T("最小连续电流", "Minimum current")) ?? 0) * (CurrentUnit == 1 ? .001m : 1));
         var limit = Read(Limit, Family == PowerDevice.Igbt ? Ui.T("饱和压降上限", "VCE(sat) limit") : Ui.T("导通电阻上限", "RDS(on) limit"));

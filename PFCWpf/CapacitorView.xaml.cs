@@ -121,8 +121,7 @@ public partial class CapacitorView : UserControl
         if (page != 1 && supply.LineError != null) return supply.LineError;
         if (page != 0 && b.Estimate)
         {
-            if (supply.Mode != "CCM") return Ui.T($"{supply.Mode} 模式请在纹波分析中手动输入高频电流。",
-                $"For {supply.Mode}, enter HF current manually under Ripple.");
+            if (supply.WaveError != null) return supply.WaveError;
             if (supply.VoltageError != null) return supply.VoltageError;
         }
         var (name, fields) = sections[page];
@@ -495,7 +494,7 @@ public partial class CapacitorView : UserControl
             Section(0, CapacityCheck(b), new("允许纹波峰峰值", Value(b.Limit, "V", "G6") ?? "—"),
                 new("要求保持时间", Value(b.HoldSeconds * 1000, "ms", "G6") ?? "—"),
                 new("最低母线电压", Value(b.Floor, "V", "G6") ?? "—"), new("容量计算依据", "理想电容")),
-            Section(1, RippleCheck(b), new("高频电流来源", b.Estimate ? "CCM 估算" : "手动指定"),
+            Section(1, RippleCheck(b), new("高频电流来源", b.Estimate ? $"{supply.ModeName} 估算" : "手动指定"),
                 new("损耗计算数量", b.Count is int n ? $"{n} 只" : "单只估算"),
                 new("单只低频 ESR", Value(b.LowOhms * 1000, "mΩ", "G6") ?? "—"),
                 new("单只高频 ESR", Value(b.HighOhms * 1000, "mΩ", "G6") ?? "—")),

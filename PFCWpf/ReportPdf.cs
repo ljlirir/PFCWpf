@@ -132,9 +132,9 @@ internal sealed class ReportPdf : IDisposable
         Text($"{number:00}", Left, 99, 24, Blue, true);
         Text(title, Left + 48, 99, 24, Ink, true);
         string name = report.ShortName(25);
-        End($"{report.Conditions.Mode}    /    {name}", Right, 98, 11, Blue, true, 305);
+        End($"{report.Conditions.ModeName}    /    {name}", Right, 98, 11, Blue, true, 305);
         var c = report.Conditions;
-        Text($"输入 {c.Input:G8} V AC     /     输出 {c.Output:G8} V DC     /     电网 {c.Hz:G8} Hz     /     开关 {c.KHz:G8} kHz", Left, 122, 10.5f, Muted);
+        Text($"输入 {c.Input:G8} V AC     /     输出 {c.Output:G8} V DC     /     电网 {c.Hz:G8} Hz     /     开关 {c.Wave?.Frequencies ?? Value(c.KHz, "kHz", "G8")}", Left, 122, 10.5f, Muted);
         Box(Left, 793, Span, .8f, Hairline);
         Text("图腾柱 PFC 电路参数辅助设计软件", Left, 812, 8.5f, Muted);
         End($"{number:00}   /   05", Right, 812, 9, Ink, true);
@@ -177,7 +177,7 @@ internal sealed class ReportPdf : IDisposable
             new("估算效率", Value(losses.Efficiency, "%")));
         Text("运行参数与计算结果", Left, 258, 14, Ink, true);
         Fields(290, 33, new("输入电压有效值", Value(c.Input, "V", "G8")), new("输出电压", Value(c.Output, "V", "G8")),
-            new("电网频率", Value(c.Hz, "Hz", "G8")), new("开关频率", Value(c.KHz, "kHz", "G8")),
+            new("电网频率", Value(c.Hz, "Hz", "G8")), new(c.Mode == "CRM" ? "最低开关频率" : "开关频率", Value(c.KHz, "kHz", "G8")),
             new("目标功率因数", c.PowerFactor?.ToString("G8") ?? "—"), new("输入功率", Value(c.InputWatts / 1000, "kW")),
             new("输入电流有效值", Value(c.InputRms, "A")), new("输出电流", Value(c.OutputAmps, "A")));
         Text("方案摘要", Left, 444, 14, Ink, true);
@@ -269,9 +269,9 @@ internal sealed class ReportPdf : IDisposable
         Row("工作结温范围", d => d.JunctionText);
         Row("选型校核", _ => "", true);
         Text("选型依据", Left, 561, 14, Ink, true);
-        Text($"母线 {report.Conditions.Output:G8} V、输入有效值 {Value(report.Conditions.InputRms, "A")} 分别加裕量后，与手动下限取较大值。", Left, 590, 10.5f, Ink);
+        Text($"母线 {report.Conditions.Output:G8} V、桥臂有效值 {Value(report.Conditions.PathRms, "A")} 分别加裕量后，与手动下限取较大值。", Left, 590, 10.5f, Ink);
         Text("内置器件按壳温 25 °C 的连续电流、结温 25 °C 的最大导通电阻初筛。", Left, 614, 10.5f, Ink);
-        Text("自定义器件采用录入值。电流初筛未计开关纹波和热降额。缺失参数以“—”表示。", Left, 638, 10.5f, Ink);
+        Text(report.Conditions.Wave is { } w ? $"桥臂峰值 {w.Peak:F2} A，需另核器件的脉冲额定值与热降额。" : "自定义器件采用录入值。电流初筛未计开关纹波和热降额。缺失参数以“—”表示。", Left, 638, 10.5f, Ink);
         if (report.High.Applied?.CurrentNote is string note) Text(note, Left, 664, 10, Orange);
         Box(Left, 688, Span, 85, Pale);
         Text("当前筛选条件", Left + 12, 710, 11, Blue, true);
@@ -322,7 +322,7 @@ internal sealed class ReportPdf : IDisposable
             Text("缺少的项目不按零计入。全部项目计算完成后，才会显示估算总损耗和效率。", Left, 680, 10.5f, Ink);
         }
         Box(Left, 707, Span, 56, Pale);
-        Text("估算范围：单相 CCM 整流。铜损按 20 °C 直流电阻计算，磁芯损耗按开关纹波估算。", Left + 12, 730, 10, Ink);
+        Text(report.Conditions.Pulsed ? $"单相 {report.Conditions.ModeName}：正弦平均电流，按零电流开通仅估关断损耗；铜损按 20 °C 直流电阻。" : "估算范围：单相 CCM 整流。铜损按 20 °C 直流电阻计算，磁芯损耗按开关纹波估算。", Left + 12, 730, 10, Ink);
         Text("未计入驱动、辅助电源和布线损耗。分项独立四舍五入，合计使用未取整数值。", Left + 12, 750, 10, Ink);
     }
 }
