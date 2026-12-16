@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 
 namespace PFCWpf;
 
@@ -16,6 +17,18 @@ internal static class Ui
         else dictionaries.Remove(translation);
         English = english;
     }
+
+    internal static void ShowLossTotal(PowerLosses losses, TextBlock title, TextBlock value, TextBlock? unit = null)
+    {
+        title.SetResourceReference(TextBlock.TextProperty, losses.Complete ? "Text.TotalLoss" : "Text.LossSubtotal");
+        var sum = losses.Sum;
+        string watts = sum.HasValue ? " W" : "";
+        value.Text = (sum?.ToString("F2") ?? "—") + (unit == null ? watts : "");
+        if (unit != null) unit.Text = watts;
+    }
+
+    internal static string LossCoverage(PowerLosses losses) =>
+        T($"已计算 {losses.Count} / {losses.Items.Length} 项", $"{losses.Count} / {losses.Items.Length} calculated");
 
     internal static string DeviceLabel(string key) => key switch
     {

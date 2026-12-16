@@ -215,7 +215,7 @@ namespace PFCWpf
         {
             var conditions = _dashboardView.Conditions;
             _dashboardView.ShowProgress(_inductorView.Progress(), _capacitorView.Progress(), _deviceView.Progress(),
-                ModuleProgress.FromLosses(CalculateLosses(conditions, Ui.English), conditions.LossWatts));
+                CalculateLosses(conditions, Ui.English));
         }
 
         private void OpenModule(StartPage page, Button row, params RadioButton[] tabs)

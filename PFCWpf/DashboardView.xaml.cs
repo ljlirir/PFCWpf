@@ -28,8 +28,12 @@ public partial class DashboardView : UserControl
             choice.SelectionChanged += (_, _) => Recalculate();
     }
 
-    internal void ShowProgress(ModuleProgress inductor, ModuleProgress capacitor, ModuleProgress devices, ModuleProgress losses)
+    internal void ShowProgress(ModuleProgress inductor, ModuleProgress capacitor, ModuleProgress devices, PowerLosses result)
     {
+        var losses = ModuleProgress.FromLosses(result, Conditions.LossWatts);
+        Ui.ShowLossTotal(result, LossResultTitle, LossResultText, LossResultUnit);
+        LossMetric.ToolTip = Ui.LossCoverage(result) + (Conditions.LossWatts is double budget
+            ? Ui.T($"\n目标效率对应的损耗预算：{budget:F2} W", $"\nLoss budget at target efficiency: {budget:F2} W") : "");
         InductorProgress.DataContext = inductor;
         CapacitorProgress.DataContext = capacitor;
         DeviceProgress.DataContext = devices;
@@ -111,12 +115,11 @@ public partial class DashboardView : UserControl
         InputPowerResultText.Text = Result(next.InputWatts / 1000);
         InputCurrentResultText.Text = Result(next.InputRms);
         OutputCurrentResultText.Text = Result(next.OutputAmps);
-        LossResultText.Text = Result(next.LossWatts);
         bool ready = next.ConditionError == null;
         CalculationStatusIcon.Text = error != null ? "!" : ready ? "✓" : "○";
         CalculationStatusText.Text = error != null ? Ui.T("请检查参数", "Check inputs") : ready ? Ui.T($"工况已同步 · {next.Mode}", $"Synced · {next.Mode}") : Ui.T("工况待填写", "Awaiting inputs");
         CalculationStatusText.ToolTip = error ?? next.ConditionError ??
-            Ui.T("工况已同步至电感、电容和器件页。补充额定输出功率、效率和功率因数后可显示全部结果。", "Operating point synced. Enter rated power, efficiency and power factor for all results.");
+            Ui.T("工况已同步至电感、电容和器件页。损耗随电感、电容和已应用的器件参数更新。", "Operating point synced. Losses update with the inductor, capacitor and applied devices.");
         CalculationStatusIcon.Foreground = CalculationStatusText.Foreground = error != null ? Brushes.DarkOrange : ready ? Ready : Pending;
         if (next != Conditions)
         {

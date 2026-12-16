@@ -63,7 +63,7 @@
     <sys:String x:Key="Text.InputPower">输入功率</sys:String>
     <sys:String x:Key="Text.InputRms">输入电流有效值</sys:String>
     <sys:String x:Key="Text.OutputCurrent">输出电流</sys:String>
-    <sys:String x:Key="Text.EstimatedLoss">损耗预算</sys:String>
+    <sys:String x:Key="Text.LossSubtotal">已计算项小计</sys:String>
     <sys:String x:Key="Text.Recalculate">重新计算</sys:String>
     <sys:String x:Key="Text.Reset">重置</sys:String>
     <sys:String x:Key="Text.ResetTab">重置当前页签</sys:String>

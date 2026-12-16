@@ -12,12 +12,11 @@ public partial class LossView : UserControl
         ConditionsBar.Display(c);
         Notes.ScrollToTop();
         double? sum = result.Sum;
-        TotalTitle.Text = result.Complete ? Ui.T("估算总损耗", "Total loss") : Ui.T("已计算项小计", "Subtotal");
-        Total.Text = PfcConditions.Value(sum, "W", "F2");
+        Ui.ShowLossTotal(result, TotalTitle, Total);
         Efficiency.Text = PfcConditions.Value(result.Efficiency, "%", "F2");
         Current.Text = PfcConditions.Value(c.InputRms, "A", "F2");
         OutputPower.Text = PfcConditions.Value(c.Watts / 1000, "kW", "G6");
-        Coverage.Text = Ui.T($"已计算 {result.Count} / {result.Items.Length} 项", $"{result.Count} / {result.Items.Length} calculated");
+        Coverage.Text = Ui.LossCoverage(result);
         Legend.Text = result.Count == 0 ? Ui.T("悬停查看缺少的参数。", "Hover for missing inputs.") :
             Ui.T($"占比按{(result.Complete ? "总损耗" : "已计算项小计")}计算，悬停查看各项依据。",
                 $"Shares of the {(result.Complete ? "total" : "subtotal")}. Hover for details.");

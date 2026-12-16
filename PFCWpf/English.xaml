@@ -63,7 +63,7 @@
     <sys:String x:Key="Text.InputPower">Input power</sys:String>
     <sys:String x:Key="Text.InputRms">Input RMS</sys:String>
     <sys:String x:Key="Text.OutputCurrent">Output current</sys:String>
-    <sys:String x:Key="Text.EstimatedLoss">Loss budget</sys:String>
+    <sys:String x:Key="Text.LossSubtotal">Subtotal</sys:String>
     <sys:String x:Key="Text.Recalculate">Recalculate</sys:String>
     <sys:String x:Key="Text.Reset">Reset</sys:String>
     <sys:String x:Key="Text.ResetTab">Reset this tab</sys:String>
