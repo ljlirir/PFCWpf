@@ -1,4 +1,5 @@
 ﻿using Microsoft.Win32;
+using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -55,6 +56,23 @@ namespace PFCWpf
         {
             ContentRendered -= CheckAtStartup;
             if (Preferences.CheckUpdates) await _settingsView.CheckUpdatesAsync();
+        }
+
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            base.OnClosing(e);
+            if (e.Cancel || !CaptureScheme().HasChangesSince(savedScheme)) return;
+
+            var answer = MessageBox.Show(this,
+                Ui.T($"“{SchemeName}”有未保存的修改。退出前是否保存？", $"Save changes to “{SchemeName}” before exiting?"),
+                Ui.T("退出软件", "Exit application"), MessageBoxButton.YesNoCancel,
+                MessageBoxImage.Question, MessageBoxResult.Cancel);
+            e.Cancel = answer switch
+            {
+                MessageBoxResult.Yes => !SaveScheme(),
+                MessageBoxResult.No => false,
+                _ => true
+            };
         }
 
         protected override void OnClosed(EventArgs e)
@@ -124,7 +142,7 @@ namespace PFCWpf
                 SaveSchemeTo(picker.FileName);
                 return true;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or JsonException)
+            catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException or ArgumentException or JsonException or NotSupportedException)
             {
                 MessageBox.Show(this, ex.Message, Ui.T("无法保存方案", "Cannot save design"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
