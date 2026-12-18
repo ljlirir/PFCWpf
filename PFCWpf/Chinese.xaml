@@ -2,6 +2,26 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <sys:String x:Key="Text.Title">图腾柱PFC电路参数辅助设计软件 V1.0</sys:String>
+    <sys:String x:Key="Text.UserName">用户名</sys:String>
+    <sys:String x:Key="Text.UserNameHint">请输入用户名</sys:String>
+    <sys:String x:Key="Text.Password">密码</sys:String>
+    <sys:String x:Key="Text.PasswordHint">请输入密码</sys:String>
+    <sys:String x:Key="Text.NewPasswordHint">至少 8 个字符</sys:String>
+    <sys:String x:Key="Text.ConfirmPassword">确认密码</sys:String>
+    <sys:String x:Key="Text.ConfirmHint">请再次输入密码</sys:String>
+    <sys:String x:Key="Text.RememberName">记住用户名</sys:String>
+    <sys:String x:Key="Text.ShowPassword">显示密码</sys:String>
+    <sys:String x:Key="Text.HidePassword">隐藏密码</sys:String>
+    <sys:String x:Key="Text.SignIn">登录</sys:String>
+    <sys:String x:Key="Text.SignInTitle">用户登录</sys:String>
+    <sys:String x:Key="Text.SignInHint">使用本机账号进入设计工作区。</sys:String>
+    <sys:String x:Key="Text.CreateTitle">创建本机账号</sys:String>
+    <sys:String x:Key="Text.CreateHint">首次使用，请设置用户名和登录密码。</sys:String>
+    <sys:String x:Key="Text.CreateAndSignIn">创建账号并登录</sys:String>
+    <sys:String x:Key="Text.Minimize">最小化</sys:String>
+    <sys:String x:Key="Text.CloseWindow">关闭</sys:String>
+    <sys:String x:Key="Text.ProductLine1">图腾柱 PFC</sys:String>
+    <sys:String x:Key="Text.ProductLine2">电路参数辅助设计软件</sys:String>
     <sys:String x:Key="Text.Overview">设计总览</sys:String>
     <sys:String x:Key="Text.Inductor">电感设计</sys:String>
     <sys:String x:Key="Text.Capacitor">电容设计</sys:String>

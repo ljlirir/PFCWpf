@@ -20,6 +20,7 @@ internal sealed record UserSettings(bool English = false, OperatingMode Mode = O
 internal sealed class SettingsStore
 {
     private readonly string folder;
+    internal string AccountPath => Path.Combine(folder, "account.json");
     private string SettingsPath => Path.Combine(folder, "settings.json");
     private string PagePath => Path.Combine(folder, "last-page.txt");
     private static readonly JsonSerializerOptions Options = new()
