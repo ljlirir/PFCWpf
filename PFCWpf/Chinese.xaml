@@ -28,7 +28,6 @@
     <sys:String x:Key="Text.Devices">器件选型</sys:String>
     <sys:String x:Key="Text.Loss">损耗分析</sys:String>
     <sys:String x:Key="Text.Settings">设置</sys:String>
-    <sys:String x:Key="Text.Help">帮助</sys:String>
     <sys:String x:Key="Text.NewRelease">有新版本可用</sys:String>
     <sys:String x:Key="Text.Untitled">未命名方案</sys:String>
     <sys:String x:Key="Text.Unsaved">当前方案尚未保存</sys:String>

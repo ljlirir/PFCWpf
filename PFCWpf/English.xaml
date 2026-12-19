@@ -28,7 +28,6 @@
     <sys:String x:Key="Text.Devices">Devices</sys:String>
     <sys:String x:Key="Text.Loss">Loss analysis</sys:String>
     <sys:String x:Key="Text.Settings">Settings</sys:String>
-    <sys:String x:Key="Text.Help">Help</sys:String>
     <sys:String x:Key="Text.NewRelease">Update available</sys:String>
     <sys:String x:Key="Text.Untitled">Untitled</sys:String>
     <sys:String x:Key="Text.Unsaved">This design has not been saved</sys:String>

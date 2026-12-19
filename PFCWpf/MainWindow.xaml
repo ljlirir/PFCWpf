@@ -44,7 +44,6 @@
                 <Border Grid.Row="3" BorderBrush="#48617C" BorderThickness="0,1,0,0" Padding="0,13,0,0">
                     <StackPanel>
                         <Button x:Name="SettingsNavButton" Style="{StaticResource NavButtonStyle}" Height="44" Click="SettingsNavButton_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="⚙" FontSize="21" Width="34"/><TextBlock Text="{DynamicResource Text.Settings}" VerticalAlignment="Center"/><Ellipse x:Name="UpdateDot" Fill="#FFBE57" Width="8" Height="8" Margin="11,0,0,0" Visibility="Collapsed" ToolTip="{DynamicResource Text.NewRelease}"/></StackPanel></Button>
-                        <Button Style="{StaticResource NavButtonStyle}" Height="44"><StackPanel Orientation="Horizontal"><TextBlock Text="?" FontSize="21" Width="34"/><TextBlock Text="{DynamicResource Text.Help}" VerticalAlignment="Center"/></StackPanel></Button>
                     </StackPanel>
                 </Border>
             </Grid>
