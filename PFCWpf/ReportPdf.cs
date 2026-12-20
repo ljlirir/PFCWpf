@@ -22,7 +22,7 @@ internal sealed class ReportPdf : IDisposable
 
     // Windows CJK font collections can add tens of MB to a PDF. Subset both weights
     // using the exact text collected in the layout pass, including dynamic values.
-    private SKTypeface ReportFont(bool strong)
+    private SKTypeface ReportFont(bool strong)//返回一个 SKTypeface 对象，用于报告的字体，strong 为 true 时返回粗体，false 时返回常规体
     {
         string text = new(characters.ToArray());
         foreach (var family in new[] { "Microsoft YaHei", "DengXian", "SimHei", "Noto Sans CJK SC", "SimSun" })
@@ -52,7 +52,7 @@ internal sealed class ReportPdf : IDisposable
         paint.Dispose();
     }
 
-    internal static void Save(DesignReport report, string path)
+    internal static void Save(DesignReport report, string path)//保存设计报告为 PDF 文件，路径为 path
     {
         // Finish the whole document before replacing a previous report.
         string temp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, Path.GetRandomFileName());
@@ -80,7 +80,7 @@ internal sealed class ReportPdf : IDisposable
         doc.Close();
     }
 
-    private void Layout(SKDocument? doc)
+    private void Layout(SKDocument? doc)//布局设计报告的内容，doc 为 SKDocument 对象，若为 null 则仅进行布局计算
     {
         void Page(int number, string title, Action draw)
         {
@@ -117,7 +117,7 @@ internal sealed class ReportPdf : IDisposable
     private void End(string text, float x, float y, float size, SKColor color, bool strong = false, float max = Span) =>
         Text(text, x, y, size, color, strong, max, SKTextAlign.Right);
 
-    private void Frame(int number, string title)
+    private void Frame(int number, string title)//绘制报告页眉和页脚，number 为页码，title 为页标题
     {
         ReadOnlySpan<float> heights = [6, 12, 18, 10];
         for (int i = 0; i < heights.Length; i++)
@@ -169,7 +169,7 @@ internal sealed class ReportPdf : IDisposable
     private static string Value(double? value, string unit, string format = "F2") => PfcConditions.Value(value, unit, format);
     private string TotalLabel => report.Losses.Complete ? "估算总损耗" : "已计算项小计";
     private string Coverage => $"{report.Losses.Count} / {report.Losses.Items.Length} 项";
-    private void Overview()
+    private void Overview()//绘制设计总览页
     {
         var c = report.Conditions;
         var losses = report.Losses;
@@ -214,7 +214,7 @@ internal sealed class ReportPdf : IDisposable
         Text(balance, Left + 15, 733, 10.5f, Ink, false, Span - 30);
     }
 
-    private void Sections(DesignSection[] sections, string note)
+    private void Sections(DesignSection[] sections, string note)//绘制电感或电容设计页，sections 为设计参数数组，note 为附注说明
     {
         for (int i = 0; i < sections.Length; i++)
         {
@@ -235,7 +235,7 @@ internal sealed class ReportPdf : IDisposable
         Text(note, Left, 775, 9, Muted);
     }
 
-    private void Devices()
+    private void Devices()//绘制器件选型页
     {
         const float high = Left + 318, line = Right - 10;
         Box(Left, 144, Span, 37, Ink);
@@ -285,7 +285,7 @@ internal sealed class ReportPdf : IDisposable
         Filters("工频", report.Line, 757);
     }
 
-    private void Losses()
+    private void Losses()//绘制损耗分析页
     {
         var losses = report.Losses;
         var items = losses.Items;

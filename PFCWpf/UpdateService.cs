@@ -14,7 +14,7 @@ internal static class UpdateService
     private static readonly Version Current = typeof(App).Assembly.GetName().Version!;
     internal static string VersionText => Current.ToString(Current.Revision > 0 ? 4 : Current.Build > 0 ? 3 : 2);
 
-    internal static async Task<(UpdateState State, string? Version)> CheckAsync(HttpClient? client = null)
+    internal static async Task<(UpdateState State, string? Version)> CheckAsync(HttpClient? client = null)//检查是否有新版本，若有则返回新版本号，client 为可选的 HttpClient 对象
     {
         try
         {

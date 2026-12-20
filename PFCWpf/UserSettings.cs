@@ -32,7 +32,7 @@ internal sealed class SettingsStore
     internal SettingsStore(string? directory = null) => folder = directory ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PFCWpf");
 
-    internal UserSettings Load(out bool failed)
+    internal UserSettings Load(out bool failed)//加载用户设置，若加载失败则返回默认设置，failed 为是否加载失败的标志
     {
         failed = false;
         try
@@ -49,7 +49,7 @@ internal sealed class SettingsStore
         }
     }
 
-    private static string NormalizeFolder(string input)
+    private static string NormalizeFolder(string input)//规范化文件夹路径，若输入为空则返回空字符串，若输入不合法则抛出异常
     {
         string path = input.Trim();
         if (path.Length == 0) return "";
@@ -59,7 +59,7 @@ internal sealed class SettingsStore
         return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
     }
 
-    internal UserSettings Save(UserSettings settings)
+    internal UserSettings Save(UserSettings settings)//保存用户设置，若保存失败则抛出异常
     {
         string path = NormalizeFolder(settings.SchemeFolder);
         if (path.Length > 0)
@@ -84,7 +84,7 @@ internal sealed class SettingsStore
     }
 
     // Track navigation separately so closing never saves an unfinished settings form.
-    internal StartPage LastPage()
+    internal StartPage LastPage()//获取上次打开的页面，若获取失败则返回默认页面 Overview
     {
         try
         {
@@ -95,7 +95,7 @@ internal sealed class SettingsStore
         return StartPage.Overview;
     }
 
-    internal void Remember(StartPage page)
+    internal void Remember(StartPage page)//保存当前打开的页面，若保存失败则忽略异常
     {
         try
         {

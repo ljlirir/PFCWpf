@@ -7,7 +7,7 @@ public partial class LossView : UserControl
 {
     public LossView() => InitializeComponent();
 
-    internal void Display(PfcConditions c, PowerLosses result)
+    internal void Display(PfcConditions c, PowerLosses result)//显示损耗计算结果，c为当前工况，result为损耗计算结果
     {
         ConditionsBar.Display(c);
         Notes.ScrollToTop();

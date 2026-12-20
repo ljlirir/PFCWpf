@@ -7,7 +7,7 @@ namespace PFCWpf;
 // Scalable package illustrations, not mechanical drawings or pin assignments.
 internal static class PackageSketch
 {
-    public static DrawingImage Draw(PowerDevice device)
+    public static DrawingImage Draw(PowerDevice device)//绘制器件封装示意图，返回一个 DrawingImage 对象
     {
         var drawing = new DrawingGroup();
         using (var dc = drawing.Open())

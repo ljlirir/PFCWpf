@@ -74,7 +74,7 @@ public partial class InductorView
         Core.Focus();
     }
 
-    private void ShowMeter(double actual, double? limit, bool flux)
+    private void ShowMeter(double actual, double? limit, bool flux)//显示窗口占用率或磁密占上限的进度条，actual为实际值，limit为上限值，flux为true时显示磁密占上限，否则显示窗口占用率
     {
         // The window uses an absolute 0–100% scale. Flux is referenced to its user limit.
         if (flux && limit == null) return;
@@ -93,7 +93,7 @@ public partial class InductorView
         Meter.ToolTip = MeterTitle.Text + "  " + MeterValue.Text;
     }
 
-    private void RecommendWire(double? turns)
+    private void RecommendWire(double? turns)//根据绕组匝数计算并显示推荐导线规格，若turns为null则不显示
     {
         wireChoice = null;
         UseWire.IsEnabled = false;
@@ -122,7 +122,7 @@ public partial class InductorView
         catch (ArgumentException ex) { WireAdvice.Text = ex.Message; }
     }
 
-    private void UseWire_Click(object sender, RoutedEventArgs e)
+    private void UseWire_Click(object sender, RoutedEventArgs e)//使用推荐导线规格
     {
         if (wireChoice is not { } choice) return;
         updating = true;

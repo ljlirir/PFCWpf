@@ -10,7 +10,7 @@ internal sealed class LocalAccountStore(string path)
     private const int Iterations = 600_000;
     private sealed record Account(string Name, byte[] Salt, byte[] Hash, bool RememberName, int Version);
 
-    private Account? Read()
+    private Account? Read()//读取本地账户信息
     {
         try
         {
@@ -35,7 +35,7 @@ internal sealed class LocalAccountStore(string path)
     private static byte[] Derive(string password, byte[] salt) =>
         Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, 32);
 
-    internal bool SignIn(string name, string password, bool remember, bool create)
+    internal bool SignIn(string name, string password, bool remember, bool create)//验证本地账户信息，若create为true则创建新账户
     {
         var account = Read();
         if (create)
@@ -56,7 +56,7 @@ internal sealed class LocalAccountStore(string path)
         return true;
     }
 
-    private void Write(Account account, bool overwrite)
+    private void Write(Account account, bool overwrite)//写入本地账户信息，overwrite为true时覆盖已有文件
     {
         string folder = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(folder);

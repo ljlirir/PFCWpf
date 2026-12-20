@@ -8,7 +8,7 @@ internal static class SchemeFolderService
     private static string Filter => Ui.T("PFC 设计方案 (*.json)|*.json", "PFC designs (*.json)|*.json");
     internal static string DefaultFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PFC Design");
 
-    internal static string DirectoryFor(string? path, string preferred = "")
+    internal static string DirectoryFor(string? path, string preferred = "")//获取方案文件夹路径，若 path 不为空则返回其所在目录，否则返回 preferred 所在目录，若都不存在则创建默认文件夹
     {
         if (Path.GetDirectoryName(path) is string current && Directory.Exists(current)) return current;
         if (Path.IsPathFullyQualified(preferred) && Directory.Exists(preferred)) return preferred;

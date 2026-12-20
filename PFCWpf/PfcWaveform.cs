@@ -5,7 +5,7 @@ namespace PFCWpf;
 // and variable on-time; in CrM an optional frequency ceiling inserts idle time.
 internal sealed record PfcWaveform(double TargetUh, double ActualUh, double MinKHz, double MaxKHz,
     double MeanKHz, double IdlePercent, double Peak, double Rms, double TurnOffAmpKHz,
-    double CapacitorFactor, double CoreMoment, bool Limited, string? Warning)
+    double CapacitorFactor, double CoreMoment, bool Limited, string? Warning)//工况波形参数类，包含目标电感量、实际电感量、最小开关频率、最大开关频率、平均开关频率、零电流占比、峰值电流、有效值电流、关断电流与开关频率的乘积、电容因子、磁芯矩、是否限频以及警告信息等参数
 {
     internal string Frequencies => Math.Abs(MaxKHz - MinKHz) < 1e-9 ? $"{MinKHz:G5} kHz" : $"{MinKHz:G5}–{MaxKHz:G5} kHz";
 
@@ -18,7 +18,7 @@ internal sealed record PfcWaveform(double TargetUh, double ActualUh, double MinK
         return 500 * k * c.Input.Value / (c.InputRms!.Value * c.KHz!.Value) * active * active;
     }
 
-    internal static PfcWaveform Calculate(PfcConditions c, double? microHenries = null)
+    internal static PfcWaveform Calculate(PfcConditions c, double? microHenries = null)//根据工况参数计算波形参数，返回一个 PfcWaveform 对象
     {
         double target = Target(c), l = microHenries ?? target;
         if (!(l is >= .001 and <= 1e6))

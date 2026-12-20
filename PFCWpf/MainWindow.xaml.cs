@@ -254,7 +254,7 @@ namespace PFCWpf
                 _deviceView.ReportArm(true), _deviceView.ReportArm(false), CalculateLosses(conditions));
         }
 
-        private async void ExportReport_Click(object sender, RoutedEventArgs e)
+        private async void ExportReport_Click(object sender, RoutedEventArgs e)//导出设计报告为 PDF
         {
             try
             {

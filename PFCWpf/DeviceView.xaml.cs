@@ -31,7 +31,7 @@ public partial class DeviceView : UserControl
     private static readonly Brush Muted = new SolidColorBrush(Color.FromRgb(82, 103, 132));
     private static readonly Brush Warning = new SolidColorBrush(Color.FromRgb(179, 71, 16));
 
-    public DeviceView()
+    public DeviceView()//器件选择界面，包含高频桥臂和工频桥臂的器件筛选、预览和应用
     {
         InitializeComponent();
         HighFrequencyArmButton.Checked += (_, _) => SwitchArm(true);
@@ -52,7 +52,7 @@ public partial class DeviceView : UserControl
         ShowArm();
     }
 
-    private void BindUnit(TextBox field, ComboBox unit, decimal scale)
+    private void BindUnit(TextBox field, ComboBox unit, decimal scale)//绑定器件参数输入框和单位选择框，scale为单位换算比例
     {
         unit.SelectionChanged += (_, e) =>
         {
@@ -67,7 +67,7 @@ public partial class DeviceView : UserControl
         };
     }
 
-    private void SwitchArm(bool high)
+    private void SwitchArm(bool high)//切换高频桥臂或工频桥臂的器件筛选界面
     {
         if (updating || High == high) return;
         Design = Design with { IsHigh = high };
@@ -91,7 +91,7 @@ public partial class DeviceView : UserControl
     internal void RefreshLanguage() => ShowArm();
 
     // Keep the original keys in SelectedItem and the scheme even when labels are translated.
-    private void ShowArm()
+    private void ShowArm()//显示高频桥臂或工频桥臂的器件筛选界面
     {
         updating = true;
         var a = Arm;
@@ -124,7 +124,7 @@ public partial class DeviceView : UserControl
         Refresh();
     }
 
-    private void Refresh(bool previewFirst = false)
+    private void Refresh(bool previewFirst = false)//刷新器件筛选结果，previewFirst为true时优先显示预览器件
     {
         if (updating) return;
         var a = Arm with { Voltage = Voltage.Text, Current = Current.Text, VoltageUnit = VoltageUnit.SelectedIndex,
@@ -192,7 +192,7 @@ public partial class DeviceView : UserControl
         label.ToolTip = label.Text;
     }
 
-    private void ShowPreview()
+    private void ShowPreview()//显示预览器件的参数和示意图
     {
         var d = Selected?.Part;
         DisplayApplied(HighApplied, Design.High, true);

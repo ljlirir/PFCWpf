@@ -5,7 +5,7 @@ namespace PFCWpf;
 
 internal sealed record PowerDevice(string Model, string Family, string Package, decimal Volts, decimal Amps,
     decimal Conduction, decimal GateCharge, string? Manufacturer = null, decimal? RiseNs = null,
-    decimal? FallNs = null, decimal? DiodeVf = null, decimal? MinTj = null, decimal? MaxTj = null)
+    decimal? FallNs = null, decimal? DiodeVf = null, decimal? MinTj = null, decimal? MaxTj = null)//器件参数类，包含型号、类型、封装、额定电压、额定电流、导通电阻、栅极电荷、制造商、上升时间、下降时间、二极管正向压降、结温下限和结温上限等参数
 {
     public const string Sic = "SiC MOSFET", Gan = "GaN HEMT", Si = "硅 MOSFET", Igbt = "IGBT";
     public static readonly string[] HighTypes = [Sic, Gan, Si], LineTypes = [Si, Igbt];
@@ -48,7 +48,7 @@ internal sealed record PowerDevice(string Model, string Family, string Package, 
         new("IKW50N65H5", Igbt, "TO-247-3", 650, 80, 1.65m, 120)
     ];
 
-    internal void ValidateCustom()
+    internal void ValidateCustom()//检查自定义器件的有效性，若无效则抛出异常
     {
         static bool Invalid(string? text) => string.IsNullOrWhiteSpace(text) || text.Length > 40 ||
             text != text.Trim() || text.Any(char.IsControl);
@@ -66,7 +66,7 @@ internal sealed record PowerDevice(string Model, string Family, string Package, 
     }
 }
 
-internal sealed record DeviceFilter(decimal Volts, decimal Amps, decimal? Limit, decimal? Extra, bool High)
+internal sealed record DeviceFilter(decimal Volts, decimal Amps, decimal? Limit, decimal? Extra, bool High)//器件筛选条件类，包含最低耐压、最小连续电流、导通电阻上限、栅极电荷上限或参考结温以及是否为高频桥臂等参数
 {
     internal bool Accepts(DeviceArm arm, PowerDevice d) => d.Family == arm.Family &&
         (arm.Package == DeviceArm.AllPackages || d.Package == arm.Package) && d.Volts >= Volts && d.Amps >= Amps &&
@@ -100,7 +100,7 @@ internal sealed record DeviceArm(string Family, string Package = DeviceArm.AllPa
     }
 
     // Preliminary continuous-current screen, using path RMS including the triangular pulses in CrM/DCM.
-    internal DeviceFilter Filter(bool high, PfcConditions supply)
+    internal DeviceFilter Filter(bool high, PfcConditions supply)//根据工况参数计算器件筛选条件，返回一个 DeviceFilter 对象
     {
         var bus = (decimal)(supply.Output ?? 0) * Margin(VoltageMargin, Ui.T("耐压裕量", "Voltage margin"));
         var rms = (decimal)(supply.PathRms ?? 0) * Margin(CurrentMargin, Ui.T("电流裕量", "Current margin"));

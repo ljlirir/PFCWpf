@@ -20,7 +20,7 @@ public partial class SettingsView : UserControl
 
     public SettingsView() : this(new SettingsStore()) { }
 
-    internal SettingsView(SettingsStore store)
+    internal SettingsView(SettingsStore store)//设置界面，store 为设置存储对象
     {
         this.store = store;
         Saved = store.Load(out bool failed);
@@ -37,7 +37,7 @@ public partial class SettingsView : UserControl
         if (failed) Notify("无法读取设置，已使用默认值。请检查后重新保存。", true);
     }
 
-    private void Display(UserSettings options)
+    private void Display(UserSettings options)//显示设置界面，options 为要显示的设置
     {
         displaying = true;
         LanguageBox.SelectedIndex = options.English ? 1 : 0;
@@ -68,7 +68,7 @@ public partial class SettingsView : UserControl
         Status.Foreground = error ? Brushes.Firebrick : (Brush)FindResource("AccentBrush");
     }
 
-    private void Browse_Click(object sender, RoutedEventArgs e)
+    private void Browse_Click(object sender, RoutedEventArgs e)//浏览按钮点击事件，弹出文件夹选择对话框
     {
         var picker = new OpenFolderDialog
         {
@@ -124,7 +124,7 @@ public partial class SettingsView : UserControl
         catch (Win32Exception ex) { Notify(ex.Message, true); }
     }
 
-    internal void ShowUpdateState()
+    internal void ShowUpdateState()//显示更新状态
     {
         CheckButton.IsEnabled = updateState != UpdateState.Checking;
         ReleaseButton.Visibility = updateState == UpdateState.Available ? Visibility.Visible : Visibility.Collapsed;

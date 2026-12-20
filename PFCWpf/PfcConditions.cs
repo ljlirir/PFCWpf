@@ -4,7 +4,7 @@ namespace PFCWpf;
 // A missing value only prevents calculations that actually depend on it.
 internal sealed record PfcConditions(double? Input = null, double? Output = null, double? Hz = null,
     double? KHz = null, double? Watts = null, double? Efficiency = null, double? PowerFactor = null,
-    string Mode = "CCM", double? IdlePercent = null, double? CeilingKHz = null)
+    string Mode = "CCM", double? IdlePercent = null, double? CeilingKHz = null)//工况参数类，包含输入电压、输出电压、电网频率、开关频率、输出功率、效率、功率因数、工作模式等参数
 {
     internal static readonly PfcConditions Empty = new();
     internal string? VoltageError => Input is null ? Ui.T("请在设计总览填写有效的输入电压。", "Enter a valid input voltage in Overview.") :

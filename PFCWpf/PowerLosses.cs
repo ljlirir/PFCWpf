@@ -21,7 +21,7 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
     }
 
     // Each candidate and the system breakdown use the same complete bridge leg.
-    internal static LegEstimate EstimateLeg(PfcConditions c, PowerDevice? part, bool high, bool english)
+    internal static LegEstimate EstimateLeg(PfcConditions c, PowerDevice? part, bool high, bool english)//估算桥臂损耗，返回一个 LegEstimate 对象，包含导通损耗和开关损耗
     {
         string? busError = c.VoltageError ?? c.WaveError;
         double? rms = c.PathRms;
@@ -57,7 +57,7 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
     // Single-phase totem-pole boost in rectifier operation. Within each arm the two
     // identical devices share conduction time; the whole arm carries the line current.
     internal static PowerLosses Calculate(PfcConditions c, PowerDevice? high, PowerDevice? line,
-        Func<CoreDesign> readCore, Func<WindingDesign> readWire, Func<CapacitorRipple> readCap, bool english = false)
+        Func<CoreDesign> readCore, Func<WindingDesign> readWire, Func<CapacitorRipple> readCap, bool english = false)//计算功率损耗，返回一个 PowerLosses 对象，包含各项损耗和输出功率
     {
         var hf = EstimateLeg(c, high, true, english);
         var lf = EstimateLeg(c, line, false, english);
@@ -94,7 +94,7 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
 
     // Infineon dynamic characteristics, typical values: SiC Etot [µJ] at VDD, ID;
     // Si and GaN tr, tf [ns]. One hard-switching pair of edges per PWM cycle.
-    private static LossItem Switching(PowerDevice part, double bus, double avg, double khz, bool english, PfcWaveform? wave)
+    private static LossItem Switching(PowerDevice part, double bus, double avg, double khz, bool english, PfcWaveform? wave)//估算开关损耗，返回一个 LossItem 对象，包含开关损耗和详细说明
     {
         string name = Text(english, "高频开关", "HF switching");
         // Infineon dynamic characteristics (see PowerDevice.Source): Etot for
@@ -131,7 +131,7 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
         };
     }
 
-    private static LossItem EstimateCore(PfcConditions c, CoreDesign core, bool english)
+    private static LossItem EstimateCore(PfcConditions c, CoreDesign core, bool english)//估算磁芯损耗，返回一个 LossItem 对象，包含磁芯损耗和详细说明
     {
         // Magnetics Powder Core Catalog pp. 67, 109, 173, 180, 183: Kool Mµ toroids,
         // 60 µ, mW/cm³ = 44.30 Bpk[T]^1.988 f[kHz]^1.541. Average over a line half-cycle.

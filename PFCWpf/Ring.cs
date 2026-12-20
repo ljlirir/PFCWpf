@@ -53,7 +53,7 @@ internal sealed record Ring(string Code, double OD, double ID, double Height, do
             (1 + .05624 * h + .0005156 * h * h), 1.577);
     }
 
-    internal (int Turns, double Retention) Solve(double targetUh, double stackAl, double crestAmps)
+    internal (int Turns, double Retention) Solve(double targetUh, double stackAl, double crestAmps)//计算所需匝数和磁芯保持率，targetUh 为目标电感量，stackAl 为叠片 AL 值，crestAmps 为峰值电流
     {
         double perTurn = Field(1, crestAmps);
         // Limit exploratory calculations to 300 Oe; out-of-chart points are flagged in the UI.

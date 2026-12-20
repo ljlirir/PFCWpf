@@ -17,7 +17,7 @@ internal sealed record WireGauge(int Awg, double Bare, double Coated)
     internal sealed record Choice(WireGauge Gauge, int Strands, double? Fill);
 
     internal static Choice? Suggest(double amps, double maxDensity, double? khz,
-        Ring ring, double? turns, double? maxFill)
+        Ring ring, double? turns, double? maxFill)//根据电流、最大电流密度、频率、磁芯、绕组匝数和最大窗口占用率计算推荐导线规格，若没有合适的导线则返回 null
     {
         // Current density sets minimum copper. Prefer d <= 2 skin depths in copper
         // at 20 °C, then the fewest strands fitting the window. This is not an AC loss model.

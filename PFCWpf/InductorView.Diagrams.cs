@@ -34,7 +34,7 @@ public partial class InductorView
         }
     }
 
-    private void DrawCore()
+    private void DrawCore()//绘制磁芯示意图
     {
         var ring = SelectedRing;
         double inner = 76 * ring.ID / ring.OD;
@@ -60,7 +60,7 @@ public partial class InductorView
         Label(Ui.T($"单片高度  {ring.Height:g} mm", $"Each  {ring.Height:g} mm"), 310, 199, Muted, 13);
     }
 
-    private void DrawWires(double bare, double coated, int count)
+    private void DrawWires(double bare, double coated, int count)//绘制导线示意图，bare为裸铜直径，coated为含漆外径，count为并绕股数
     {
         var copper = new RadialGradientBrush(Color.FromRgb(255, 203, 130), Color.FromRgb(200, 89, 26)) { GradientOrigin = new Point(.33, .27) };
         var varnish = new SolidColorBrush(Color.FromRgb(111, 54, 32));

@@ -61,7 +61,7 @@ public partial class InductorView : UserControl
         Apply(Default);
     }
 
-    internal void RefreshLanguage()
+    internal void RefreshLanguage()//刷新界面语言
     {
         int index = Method.SelectedIndex;
         updating = true;
@@ -70,7 +70,7 @@ public partial class InductorView : UserControl
         updating = false;
     }
 
-    private void ChangeUnit(TextBox field, SelectionChangedEventArgs e, double scale, double[] factors)
+    private void ChangeUnit(TextBox field, SelectionChangedEventArgs e, double scale, double[] factors)//根据单位选择框的变化调整输入框中的数值，scale为当前单位的缩放系数，factors为各单位的缩放系数数组
     {
         if (updating || e.RemovedItems.Count == 0 || e.AddedItems.Count == 0) return;
         int previous = ((ComboBox)e.Source).Items.IndexOf(e.RemovedItems[0]);
@@ -84,7 +84,7 @@ public partial class InductorView : UserControl
 
     private sealed class MissingInput(string message) : ArgumentException(message);
 
-    private static double Read(TextBox field, double max = 1e6, bool integer = false)
+    private static double Read(TextBox field, double max = 1e6, bool integer = false)//读取输入框中的数值，若输入为空或不合法则抛出异常，max为最大允许值，integer为true时要求输入为整数
     {
         if (!TryNumber(field.Text, out double v) || v > max || v < 1e-9 || (integer && v != Math.Floor(v)))
         {
@@ -168,7 +168,7 @@ public partial class InductorView : UserControl
         public bool Extrapolated => BiasOe != null && Retained < 30;
     }
 
-    private OperatingCore CoreFor(double selected)
+    private OperatingCore CoreFor(double selected)//根据选定电感量和磁芯参数计算工况，返回工况的磁芯设计、保留率和偏置磁场强度
     {
         var ring = SelectedRing;
         double count = Read(StackCount, 20, true);
@@ -201,7 +201,7 @@ public partial class InductorView : UserControl
             ring.Ae * count, ring.VolumeCm3 * count, ring.OD - ring.ID + 2 * ring.Height * count), retained, bias);
     }
 
-    private OperatingCore OperatingPoint() => CoreFor(SelectedL());
+    private OperatingCore OperatingPoint() => CoreFor(SelectedL());//根据选定电感量和磁芯参数计算工况，返回工况的磁芯设计、保留率和偏置磁场强度
     internal CoreDesign ReadCore()
     {
         if (supply.Pulsed) _ = Wave;
@@ -211,7 +211,7 @@ public partial class InductorView : UserControl
         return point.Design;
     }
 
-    private (double Area, double Coated, int Strands) ReadWire()
+    private (double Area, double Coated, int Strands) ReadWire()//读取导线参数，返回总铜截面积、含漆外径和并绕股数
     {
         double bare = Read(Bare, 20), coated = Read(Coated, 20);
         if (coated < bare) throw new ArgumentException(Ui.T("单股含漆外径不能小于裸铜直径。", "Coated diameter cannot be less than bare diameter."));
@@ -226,7 +226,7 @@ public partial class InductorView : UserControl
         return new(current, wire.Area, wire.Coated, !supply.Pulsed && !string.IsNullOrWhiteSpace(Rms.Text));
     }
 
-    private Check Calculate(int page, OperatingCore? point = null)
+    private Check Calculate(int page, OperatingCore? point = null)//根据当前页和工况计算检查结果，page为0时计算纹波或电感量，1时计算磁芯，2时计算绕组
     {
         var pulse = supply.Pulsed ? Wave : null;
         if (page == 0 && pulse != null)
@@ -277,7 +277,7 @@ public partial class InductorView : UserControl
             { Used = fill, Ceiling = maxFill, MissingLimit = maxFill == null ? "待填占用率上限" : null };
     }
 
-    private void ShowPulseDesign()
+    private void ShowPulseDesign()//显示脉冲工况设计信息
     {
         PulseForm.Visibility = supply.Pulsed ? Visibility.Visible : Visibility.Collapsed;
         CcmForm.Visibility = supply.Pulsed ? Visibility.Collapsed : Visibility.Visible;
@@ -294,7 +294,7 @@ public partial class InductorView : UserControl
             (w.Limited ? Ui.T("· 含限频 DCM 区间", "· includes DCM") : "");
     }
 
-    private void Refresh(bool validate = false)
+    private void Refresh(bool validate = false)//刷新界面显示，validate为true时验证输入框内容
     {
         if (updating) return;
         updating = true;
@@ -449,7 +449,7 @@ public partial class InductorView : UserControl
     internal static bool IsValid(Design d) => d.Core >= 0 && d.Core < Ring.Catalog.Length &&
         d.Method is 0 or 1 && !(d.Method == 1 && d.Auto) && d.CurrentUnit is 0 or 1 && d.LUnit is >= 0 and <= 2;
 
-    internal ModuleProgress Progress()
+    internal ModuleProgress Progress()//根据当前输入和计算结果生成设计进度报告，返回一个 ModuleProgress 对象
     {
         var d = Capture();
         bool started = supply.Pulsed && OperatingConditions.Wave != null || new[] { d.PulseInductance, d.Limit, d.L, d.Rms, d.Count, d.Al, d.Retention, d.Bmax,
