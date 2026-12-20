@@ -6,11 +6,11 @@ public partial class ConditionsBar : UserControl
 {
     public ConditionsBar()
     {
-        InitializeComponent();
+        InitializeComponent();//加载初始空间
         SizeChanged += (_, _) => Heading.Orientation = ActualWidth < 750 ? Orientation.Vertical : Orientation.Horizontal;
     }
 
-    internal void Display(PfcConditions c)
+    internal void Display(PfcConditions c)//显示 PFC 输入、输出、电网频率、工作模式、开关频率等状态
     {
         InputLabel.Text = PfcConditions.Value(c.Input, "V");
         OutputLabel.Text = PfcConditions.Value(c.Output, "V");

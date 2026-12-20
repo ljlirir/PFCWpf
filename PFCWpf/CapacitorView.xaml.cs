@@ -25,7 +25,7 @@ public partial class CapacitorView : UserControl
     private static readonly Brush Warn = new SolidColorBrush(Color.FromRgb(185, 78, 12));
     private static readonly double[] Volts = [1, .001], Seconds = [.001, 1], FloorVolts = [1, 1000], Farads = [1e-6, 1e-3, 1e-9, 1];
 
-    public CapacitorView()
+    public CapacitorView()//电容界面上的三个步骤
     {
         InitializeComponent();
         foreach (var tab in new[] { CapacityTab, RippleTab, SelectionTab })
@@ -54,7 +54,7 @@ public partial class CapacitorView : UserControl
         Apply(Default);
     }
 
-    private void BindUnit(TextBox field, ComboBox unit, double[] scales)
+    private void BindUnit(TextBox field, ComboBox unit, double[] scales)//切换单位时，自动转换数值
     {
         unit.SelectionChanged += (_, e) =>
         {
@@ -71,7 +71,7 @@ public partial class CapacitorView : UserControl
 
     private readonly Dictionary<TextBox, string> errors = new();
 
-    private double? Number(TextBox field, double max = 1e12, bool zero = false)
+    private double? Number(TextBox field, double max = 1e12, bool zero = false)//数值限制
     {
         if (string.IsNullOrWhiteSpace(field.Text)) return null;
         if (TryNumber(field.Text, out var v) && v <= max && (zero ? v >= 0 : v >= 1e-12)) return v;
@@ -81,7 +81,7 @@ public partial class CapacitorView : UserControl
         return null;
     }
 
-    private CapacitorBank ReadBank()
+    private CapacitorBank ReadBank()//读取电容组参数
     {
         errors.Clear();
         double? limit = Number(Limit) * Volts[LimitUnit.SelectedIndex];
@@ -114,7 +114,7 @@ public partial class CapacitorView : UserControl
             cap, Number(Tolerance, 99.99, true) / 100, Number(Rated), Number(Reserve, 99.99, true) / 100, Number(Rating), (int?)count);
     }
 
-    private string? Hint(CapacitorBank b, int page)
+    private string? Hint(CapacitorBank b, int page)//提示用户输入错误
     {
         if (supply.Output == null) return Ui.T("请在设计总览填写输出电压。", "Enter output voltage in Overview.");
         if (supply.Watts == null) return Ui.T("请在设计总览填写额定输出功率。", "Enter rated output power in Overview.");
@@ -142,7 +142,7 @@ public partial class CapacitorView : UserControl
         return null;
     }
 
-    internal CapacitorRipple ReadRipple()
+    internal CapacitorRipple ReadRipple()//输入并联数量后，计算电容纹波损耗（LIN）
     {
         var b = ReadBank();
         if (Hint(b, 1) is string problem) throw new ArgumentException(problem);
@@ -161,7 +161,7 @@ public partial class CapacitorView : UserControl
     private static string Pair(double? value, double? limit, string unit) =>
         $"{value?.ToString("F2") ?? "—"} / {limit?.ToString("G6") ?? "—"} {unit}";
 
-    private static Check CapacityCheck(CapacitorBank b)
+    private static Check CapacityCheck(CapacitorBank b)//计算电容容量需求（LIN）
     {
         var metric = b.Required != null ? "所需有效容量" : b.RippleMinimum != null ? "纹波所需容量" :
             b.HoldMinimum != null ? "保持所需容量" : "所需有效容量";
@@ -172,7 +172,7 @@ public partial class CapacitorView : UserControl
             new("决定容量的条件", constraint), new("所需容量对应储能", Value(b.StoredEnergy, "J") ?? "—"));
     }
 
-    private static Check RippleCheck(CapacitorBank b)
+    private static Check RippleCheck(CapacitorBank b)//计算电容纹波损耗（LIN）
     {
         // A one-part estimate is for this page and the labeled report row only.
         int count = b.Count ?? 1;
@@ -191,7 +191,7 @@ public partial class CapacitorView : UserControl
     private CapacitorBank SelectionPlan(CapacitorBank b) =>
         string.IsNullOrWhiteSpace(LowEsr.Text) ? b with { LowOhms = 0 } : b;
 
-    private Check SelectionCheck(CapacitorBank inputs)
+    private Check SelectionCheck(CapacitorBank inputs)//计算电容选型建议（LIN）
     {
         var b = SelectionPlan(inputs);
         bool ideal = inputs.LowOhms == null && b.LowOhms != null;
@@ -223,7 +223,7 @@ public partial class CapacitorView : UserControl
             new("单只电流 / 上限", Pair(plan.PerPart, plan.RatedAmps, "A"), !overCurrent));
     }
 
-    private void Refresh(bool validate = false)
+    private void Refresh(bool validate = false)//刷新电容界面上的三个步骤
     {
         if (updating) return;
         updating = true;
