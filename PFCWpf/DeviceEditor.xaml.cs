@@ -13,7 +13,7 @@ public partial class DeviceEditor : Window
     private string TypeKey => Families[Family.SelectedIndex];
     private bool Igbt => TypeKey == PowerDevice.Igbt;
 
-    internal DeviceEditor(DeviceView.Plan plan, PowerDevice? edit)
+    internal DeviceEditor(DeviceView.Plan plan, PowerDevice? edit)//编辑器窗口，plan为当前方案的器件计划，edit为要编辑的器件
     {
         original = Updated = plan;
         InitializeComponent();
@@ -34,7 +34,7 @@ public partial class DeviceEditor : Window
         Library.SelectedIndex = edit == null ? 0 : Array.IndexOf(plan.Additions, edit) + 1;
     }
 
-    private void LoadDevice(PowerDevice? d)
+    private void LoadDevice(PowerDevice? d)//加载器件参数到编辑器界面
     {
         string family = d?.Family ?? (original.IsHigh ? original.High : original.Line).Family;
         Family.SelectedIndex = Array.IndexOf(Families, family);
@@ -57,14 +57,14 @@ public partial class DeviceEditor : Window
         Commit.Content = d == null ? (string)FindResource("Text.CommitPart") : Ui.T("保存修改", "Update device");
     }
 
-    private static decimal? Number(TextBox field, TextBlock label, bool optional = false, bool temperature = false)
+    private static decimal? Number(TextBox field, TextBlock label, bool optional = false, bool temperature = false)//读取编辑器界面中器件参数输入框的数值，若输入为空且optional为false，则抛出异常
     {
         var value = DeviceArm.Read(field.Text, label.Text, temperature);
         if (!optional && value == null) throw new ArgumentException(Ui.T($"请填写{label.Text}。", $"Enter {label.Text}."));
         return value;
     }
 
-    internal bool TryCommit()
+    internal bool TryCommit()//尝试提交修改，若输入有误则显示错误信息
     {
         try
         {
@@ -88,7 +88,7 @@ public partial class DeviceEditor : Window
         }
     }
 
-    private void Commit_Click(object sender, RoutedEventArgs e)
+    private void Commit_Click(object sender, RoutedEventArgs e)//提交修改按钮点击事件
     {
         if (TryCommit()) DialogResult = true;
     }

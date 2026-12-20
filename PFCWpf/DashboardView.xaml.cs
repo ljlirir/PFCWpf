@@ -23,13 +23,13 @@ public partial class DashboardView : UserControl
         InitializeComponent();
         foreach (var field in new[] { OutputPowerTextBox, InputVoltageTextBox, GridFrequencyTextBox, OutputVoltageTextBox,
                      SwitchingFrequencyTextBox, EfficiencyTextBox, PowerFactorTextBox, DcmIdleBox, CrmLimitBox })
-            field.TextChanged += (_, _) => Recalculate();
+            field.TextChanged += (_, _) => Recalculate();//输入框内容改变时，重新计算工况
         foreach (var choice in new[] { OperatingModeComboBox, OutputPowerUnitComboBox, InputVoltageUnitComboBox,
                      GridFrequencyUnitComboBox, OutputVoltageUnitComboBox, SwitchingFrequencyUnitComboBox, EfficiencyUnitComboBox })
             choice.SelectionChanged += (_, _) => Recalculate();
     }
 
-    internal void ShowProgress(ModuleProgress inductor, ModuleProgress capacitor, ModuleProgress devices, PowerLosses result)
+    internal void ShowProgress(ModuleProgress inductor, ModuleProgress capacitor, ModuleProgress devices, PowerLosses result)//显示电感、电容、器件和损耗的计算进度
     {
         var losses = ModuleProgress.FromLosses(result, Conditions.LossWatts);
         Ui.ShowLossTotal(result, LossResultTitle, LossResultText, LossResultUnit);
@@ -51,7 +51,7 @@ public partial class DashboardView : UserControl
         GridFrequencyUnitComboBox.SelectedIndex, OutputVoltageUnitComboBox.SelectedIndex, SwitchingFrequencyUnitComboBox.SelectedIndex,
         EfficiencyUnitComboBox.SelectedIndex, DcmIdleBox.Text, CrmLimitBox.Text);
 
-    internal void Apply(Inputs d)
+    internal void Apply(Inputs d)//应用总览参数到界面
     {
         updating = true;
         OperatingModeComboBox.SelectedIndex = d.Mode;
@@ -66,7 +66,7 @@ public partial class DashboardView : UserControl
         Recalculate();
     }
 
-    private static PfcConditions ReadConditions(Inputs d, out string? error)
+    private static PfcConditions ReadConditions(Inputs d, out string? error)//读取总览参数并计算工况
     {
         string? issue = null;
         double? Read(string text, string name, double scale, double min, double max)
@@ -107,14 +107,14 @@ public partial class DashboardView : UserControl
         return c;
     }
 
-    private static PfcConditions CheckedOverview(Inputs d)
+    private static PfcConditions CheckedOverview(Inputs d)//检查总览参数并计算工况
     {
         var c = ReadConditions(d, out var error);
         if ((error ?? c.ConditionError) is string message) throw new ArgumentException(message);
         return c;
     }
 
-    private void Recalculate(bool validate = false)
+    private void Recalculate(bool validate = false)//根据总览参数计算工况并刷新界面
     {
         if (updating) return;
         var next = ReadConditions(Capture(), out var error);

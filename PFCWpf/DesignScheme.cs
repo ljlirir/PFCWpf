@@ -20,7 +20,7 @@ internal sealed record DesignScheme(int Version, DashboardView.Inputs Overview, 
         Devices.High with { Preview = null } != saved.Devices.High with { Preview = null } ||
         Devices.Line with { Preview = null } != saved.Devices.Line with { Preview = null };
 
-    internal void Save(string path)
+    internal void Save(string path)//保存方案文件路径
     {
         Validate();
         string temp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, Path.GetRandomFileName());
@@ -33,7 +33,7 @@ internal sealed record DesignScheme(int Version, DashboardView.Inputs Overview, 
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
 
-    internal static DesignScheme Read(string path)
+    internal static DesignScheme Read(string path)//读取方案文件路径
     {
         using var stream = File.OpenRead(path);
         using var json = JsonDocument.Parse(stream);
@@ -47,7 +47,7 @@ internal sealed record DesignScheme(int Version, DashboardView.Inputs Overview, 
     }
 
     // Earlier versions wrote each editor separately. Never fill missing pages from the preceding file.
-    private static DesignScheme ImportLegacy(JsonElement root)
+    private static DesignScheme ImportLegacy(JsonElement root)//读取旧版方案文件
     {
         var overview = new DashboardView.Inputs();
         var inductor = InductorView.Default;
@@ -71,7 +71,7 @@ internal sealed record DesignScheme(int Version, DashboardView.Inputs Overview, 
         return new(CurrentVersion, overview, inductor, capacitor, devices);
     }
 
-    private void Validate()
+    private void Validate()//检查方案文件的有效性
     {
         if (Version != CurrentVersion) throw new ArgumentException(Ui.T("当前软件不支持此方案文件版本。", "Unsupported design file version."));
         var d = Overview;
