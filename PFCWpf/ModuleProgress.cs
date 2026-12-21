@@ -1,7 +1,5 @@
 namespace PFCWpf;
 
-// Step order matches the tabs (or the rows of the loss breakdown). A missing
-// input is pending; only a failed check calls for a correction.
 internal sealed record DesignStep(string Name, bool Passed, string? Issue = null, string? Hint = null)
 {
     public bool Failed => Issue != null;

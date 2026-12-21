@@ -3,7 +3,6 @@ using System.Text.Json;
 
 namespace PFCWpf;
 
-// Store editable inputs once; derived currents, inductances and losses are recalculated on load.
 internal sealed record DesignScheme(int Version, DashboardView.Inputs Overview, InductorView.Design Inductor,
     CapacitorView.Design Capacitor, DeviceView.Plan Devices)
 {
@@ -13,7 +12,6 @@ internal sealed record DesignScheme(int Version, DashboardView.Inputs Overview, 
         WriteIndented = true, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true
     };
 
-    // Changing the visible arm or highlighting a candidate does not edit the design.
     internal bool HasChangesSince(DesignScheme saved) =>
         Overview != saved.Overview || Inductor != saved.Inductor || Capacitor != saved.Capacitor ||
         !Devices.Additions.SequenceEqual(saved.Devices.Additions) ||
@@ -46,7 +44,6 @@ internal sealed record DesignScheme(int Version, DashboardView.Inputs Overview, 
         return scheme;
     }
 
-    // Earlier versions wrote each editor separately. Never fill missing pages from the preceding file.
     private static DesignScheme ImportLegacy(JsonElement root)//读取旧版方案文件
     {
         var overview = new DashboardView.Inputs();

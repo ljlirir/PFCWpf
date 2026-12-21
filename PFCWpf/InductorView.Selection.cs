@@ -76,7 +76,6 @@ public partial class InductorView
 
     private void ShowMeter(double actual, double? limit, bool flux)//显示窗口占用率或磁密占上限的进度条，actual为实际值，limit为上限值，flux为true时显示磁密占上限，否则显示窗口占用率
     {
-        // The window uses an absolute 0–100% scale. Flux is referenced to its user limit.
         if (flux && limit == null) return;
         double scale = flux ? limit!.Value : 100;
         double ratio = Math.Clamp(actual / scale, 0, 1);

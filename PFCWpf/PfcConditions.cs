@@ -1,7 +1,5 @@
 namespace PFCWpf;
 
-// Normalized overview inputs: volts RMS / DC, line Hz, switching kHz, watts and per-unit ratios.
-// A missing value only prevents calculations that actually depend on it.
 internal sealed record PfcConditions(double? Input = null, double? Output = null, double? Hz = null,
     double? KHz = null, double? Watts = null, double? Efficiency = null, double? PowerFactor = null,
     string Mode = "CCM", double? IdlePercent = null, double? CeilingKHz = null)//工况参数类，包含输入电压、输出电压、电网频率、开关频率、输出功率、效率、功率因数、工作模式等参数
@@ -24,7 +22,6 @@ internal sealed record PfcConditions(double? Input = null, double? Output = null
     internal bool Wound { get; private init; }
     internal double? PathRms => Pulsed ? Wave?.Rms : InputRms;
 
-    // Build once per edit. An invalid manual L must clear all dependent results.
     internal PfcConditions WithInductance(double? uh = null, bool wound = false, string? error = null)
     {
         if (!Pulsed) return this;

@@ -7,7 +7,6 @@ namespace PFCWpf;
 internal enum StartPage { Overview, Inductor, Capacitor, Device, Loss, Settings }
 internal enum OperatingMode { CCM, DCM, CRM }
 
-// Preferences are per Windows user. A scheme always keeps its own mode and input units.
 internal sealed record UserSettings(bool English = false, OperatingMode Mode = OperatingMode.CCM,
     bool ResumePage = false, bool CheckUpdates = true, bool SiUnits = false, string SchemeFolder = "")
 {
@@ -66,7 +65,6 @@ internal sealed class SettingsStore
         {
             if (File.Exists(path)) throw new ArgumentException(Ui.T("该位置是文件，请选择文件夹。", "Select a folder, not a file."));
             Directory.CreateDirectory(path);
-            // Confirm write access before replacing working preferences, even on a read-only share.
             using var probe = new FileStream(Path.Combine(path, Path.GetRandomFileName()), FileMode.CreateNew,
                 FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
         }
@@ -83,7 +81,6 @@ internal sealed class SettingsStore
         return settings;
     }
 
-    // Track navigation separately so closing never saves an unfinished settings form.
     internal StartPage LastPage()//获取上次打开的页面，若获取失败则返回默认页面 Overview
     {
         try

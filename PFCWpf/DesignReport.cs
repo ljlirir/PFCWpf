@@ -1,6 +1,5 @@
 namespace PFCWpf;
 
-// Value-only snapshot: the PDF writer can run without accessing any WPF controls.
 internal sealed record DesignReport(string Scheme, DateTime Created, PfcConditions Conditions,
     DesignSection[] Inductor, DesignSection[] Capacitor, ArmReport High, ArmReport Line, PowerLosses Losses)//设计报告，包含方案名称、创建时间、工况、设计部分、电感、电容、器件计划和损耗等信息
 {

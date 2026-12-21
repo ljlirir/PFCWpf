@@ -174,7 +174,6 @@ public partial class CapacitorView : UserControl
 
     private static Check RippleCheck(CapacitorBank b)//计算电容纹波损耗（LIN）
     {
-        // A one-part estimate is for this page and the labeled report row only.
         int count = b.Count ?? 1;
         string Loss(double? current, double? esr) => current is double amps && esr is double ohms
             ? $"{CapacitorRipple.ComponentLoss(amps, ohms, count):F3} W" : "—";//计算电容纹波损耗，若电流或 ESR 为 null，则返回“—”
@@ -187,7 +186,6 @@ public partial class CapacitorView : UserControl
             new(b.Count == null ? "单只 ESR 损耗估算" : "整组 ESR 损耗", Value(ripple?.Loss, "W", "F3") ?? "—"));
     }
 
-    // An omitted LF ESR permits an ideal preview only. Invalid entries never fall back to zero.
     private CapacitorBank SelectionPlan(CapacitorBank b) =>
         string.IsNullOrWhiteSpace(LowEsr.Text) ? b with { LowOhms = 0 } : b;
 
@@ -458,7 +456,6 @@ public partial class CapacitorView : UserControl
             if (hint != null) return new(name, false, Hint: hint);
             return check.Problem == "" ? new(name, true) : new(name, false, Hint: Ui.Metric(check.Problem));
         }
-        // With ESR filled, the one-part estimate becomes final on the Selection tab.
         bool needsCount = b.Required != null && b.RippleAt(1) != null && b.Count == null;
         return new(started, Ui.T($"{b.Count} 只并联 · 校核通过", $"{b.Count} in parallel"),
             Step(0, CapacityCheck(b)), Step(1, RippleCheck(b)), Step(2, SelectionCheck(b)))

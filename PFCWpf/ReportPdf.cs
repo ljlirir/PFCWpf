@@ -5,7 +5,6 @@ using SkiaSharp;
 
 namespace PFCWpf;
 
-// A4 in PDF points. Keep each module on one page, with searchable text and vector charts.
 internal sealed class ReportPdf : IDisposable
 {
     private const float Width = 595.28f, Height = 841.89f, Left = 42, Right = Width - Left, Span = Right - Left;
@@ -20,8 +19,6 @@ internal sealed class ReportPdf : IDisposable
 
     private ReportPdf(DesignReport report) => this.report = report;
 
-    // Windows CJK font collections can add tens of MB to a PDF. Subset both weights
-    // using the exact text collected in the layout pass, including dynamic values.
     private SKTypeface ReportFont(bool strong)//返回一个 SKTypeface 对象，用于报告的字体，strong 为 true 时返回粗体，false 时返回常规体
     {
         string text = new(characters.ToArray());
@@ -54,7 +51,6 @@ internal sealed class ReportPdf : IDisposable
 
     internal static void Save(DesignReport report, string path)//保存设计报告为 PDF 文件，路径为 path
     {
-        // Finish the whole document before replacing a previous report.
         string temp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, Path.GetRandomFileName());
         try
         {

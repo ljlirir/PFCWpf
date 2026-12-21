@@ -90,7 +90,6 @@ public partial class DeviceView : UserControl
 
     internal void RefreshLanguage() => ShowArm();
 
-    // Keep the original keys in SelectedItem and the scheme even when labels are translated.
     private void ShowArm()//显示高频桥臂或工频桥臂的器件筛选界面
     {
         updating = true;

@@ -4,7 +4,6 @@ using System.Text.Json;
 
 namespace PFCWpf;
 
-// One offline account per Windows profile. Never include it in a design or exported report.
 internal sealed class LocalAccountStore(string path)
 {
     private const int Iterations = 600_000;
@@ -25,7 +24,6 @@ internal sealed class LocalAccountStore(string path)
         catch (DirectoryNotFoundException) { return null; }
     }
 
-    // null means first use. An existing account with no autofill returns an empty string.
     internal string? RememberedName()
     {
         var account = Read();
@@ -65,7 +63,6 @@ internal sealed class LocalAccountStore(string path)
         {
             using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 JsonSerializer.Serialize(file, account);
-            // Another instance may have completed setup while this window was open.
             File.Move(temp, path, overwrite);
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }

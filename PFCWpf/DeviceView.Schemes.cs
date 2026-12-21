@@ -7,7 +7,6 @@ public partial class DeviceView
         internal PowerDevice[] Additions => Custom ?? [];
         internal IEnumerable<PowerDevice> Parts => PowerDevice.Catalog.Concat(Additions);
         internal PowerDevice? Find(string? model) => Parts.FirstOrDefault(d => d.Model == model);
-        // Never mutate a saved scheme's device array in place: it is also the unsaved-change baseline.
         internal Plan WithPart(int index, PowerDevice part)//返回一个新的器件计划对象，包含修改后的器件列表，index 为要修改的器件索引，part 为新的器件对象
         {
             var old = index >= 0 ? Additions[index] : null;
@@ -60,7 +59,6 @@ public partial class DeviceView
 
     internal ModuleProgress Progress()//检查器件计划的应用状态
     {
-        // The first candidate is previewed automatically, even for a blank design.
         bool started = Design.Additions.Length > 0 || Design.High with { Preview = null } != Blank.High || Design.Line with { Preview = null } != Blank.Line;
         DesignStep Step(bool high)
         {

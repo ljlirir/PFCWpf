@@ -44,7 +44,6 @@ internal static class Ui
         _ => "Operating point"
     };
 
-    // The same checks feed the Chinese report. Localize only their on-screen presentation.
     internal static string Metric(string value) => !English ? value : value switch
     {
         "设计电感上限" => "Design L limit", "峰值 / 绕组有效值" => "Peak / winding RMS",

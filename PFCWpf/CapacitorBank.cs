@@ -1,6 +1,5 @@
 namespace PFCWpf;
 
-// Only an explicit parallel count may be passed to the system loss analysis.
 internal sealed record CapacitorRipple(int Count, double LowOhms, double HighOhms,
     double LowRms, double HighRms, double? MeasuredHigh)
 {
@@ -8,7 +7,6 @@ internal sealed record CapacitorRipple(int Count, double LowOhms, double HighOhm
     public double Loss => ComponentLoss(LowRms, LowOhms, Count) + ComponentLoss(HighRms, HighOhms, Count);
 }
 
-// SI units. Missing inputs propagate only to the quantities that use them.
 internal sealed record CapacitorBank(PfcConditions Bus, double? Limit, double? HoldSeconds, double? Floor,
     bool Estimate, double? MeasuredHigh, double? LowOhms, double? HighOhms,
     double? SingleFarads, double? Tolerance, double? RatedVolts, double? Reserve, double? RatedAmps, int? Count)
@@ -17,14 +15,12 @@ internal sealed record CapacitorBank(PfcConditions Bus, double? Limit, double? H
     private double? EnergyRange => (Bus.Output - Floor) * (Bus.Output + Floor);
     private double? ChargePeak => Load / (4 * Math.PI * Bus.Hz);
 
-    // Size the ideal capacitance first. ESR and part tolerance enter only at selection.
     public double? RippleMinimum => 2 * ChargePeak / Limit;
     public double? HoldMinimum => 2 * Bus.Watts * HoldSeconds / EnergyRange;
     public double? Required => RippleMinimum is double r && HoldMinimum is double h ? Math.Max(r, h) : null;
     public double? StoredEnergy => Required * Bus.Output * Bus.Output / 2;
 
     public double? LowRms => Load / Math.Sqrt(2);
-    // TI Power Tips: Predicting output-capacitor ripple in a boost PFC circuit (CCM).
     public double? HighRms => !Estimate ? MeasuredHigh :
         Bus.Pulsed ? Load * Bus.Wave?.CapacitorFactor :
         Bus.Mode == "CCM" && Bus.VoltageError == null ?
@@ -39,7 +35,6 @@ internal sealed record CapacitorBank(PfcConditions Bus, double? Limit, double? H
     public double? Effective => SingleMin * Count;
     public double? PerPart => TotalRms / Count;
     public double? HoldTime => Effective * EnergyRange / (2 * Bus.Watts);
-    // At twice line frequency the capacitive and resistive voltages are in quadrature.
     public double? ReactivePeak(double? farads) => ChargePeak / farads;
     public double? ResistivePeak => Load * LowOhms / Count;
     private double? SingleRipple => ReactivePeak(SingleMin) is double x && Load * LowOhms is double r
@@ -47,8 +42,6 @@ internal sealed record CapacitorBank(PfcConditions Bus, double? Limit, double? H
     public double? Ripple => SingleRipple / Count;
     public double? Peak => Bus.Output + Ripple / 2;
 
-    // Each bound is independent of the installed count. Parallel parts cannot
-    // compensate for a derated voltage rating below the DC bus.
     public double? CapacityCount => Required / SingleMin;
     public double? CurrentCount => TotalRms / RatedAmps;
     public double? RippleCount => SingleRipple / Limit;

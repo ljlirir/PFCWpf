@@ -131,7 +131,7 @@ public partial class InductorView : UserControl
             if (point.Extrapolated) return preliminary;
             return supply.WithInductance(point.Design.MicroHenries, wound: true);
         }
-        catch (ArgumentException) { return preliminary; } // Core not ready: keep the electrical design usable.
+        catch (ArgumentException) { return preliminary; }
     }
 
     private PfcWaveform Wave => OperatingConditions.Wave ?? throw (supply.PulseInputError != null
@@ -148,7 +148,6 @@ public partial class InductorView : UserControl
             if (supply.Input == null || supply.Output == null || supply.KHz == null) throw new MissingInput(error);
             throw new ArgumentException(error);
         }
-        // CCM boost: max[v(1-v/Vo)] over the rectified input sinusoid.
         double output = supply.Output!.Value;
         double v = Math.Min(Math.Sqrt(2) * supply.Input!.Value, output / 2);
         return v * (1 - v / output) * 1000 / supply.KHz!.Value;
@@ -164,7 +163,6 @@ public partial class InductorView : UserControl
     private double NominalAl => string.IsNullOrWhiteSpace(Al.Text) ? SelectedRing.Al : Read(Al);
     private sealed record OperatingCore(CoreDesign Design, double Retained, double? BiasOe)
     {
-        // The manufacturer's DC bias chart stops at 30% of initial permeability.
         public bool Extrapolated => BiasOe != null && Retained < 30;
     }
 
@@ -177,11 +175,8 @@ public partial class InductorView : UserControl
         double? bias = null;
         if (AutoBias.IsChecked == true)
         {
-            // The bias point is the crest of the rectified line current, before switching ripple.
             double crest = Math.Sqrt(2) * (supply.Pulsed ? supply.InputRms ?? throw new MissingInput(NeedCurrent) : InputCurrent());
             (turns, retained) = ring.Solve(selected, stackAl, crest);
-            // For CrM/DCM the target is an upper bound. Round down on the
-            // monotonic biased-L curve, then recompute retention at the new N.
             if (supply.Pulsed && stackAl * turns * turns * retained / 100000 > selected * (1 + 1e-12))
             {
                 turns--;

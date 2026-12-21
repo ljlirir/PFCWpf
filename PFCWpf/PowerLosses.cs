@@ -20,7 +20,6 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
         public string Description => Switching == null ? Conduction.Detail : Conduction.Detail + "\n" + Switching.Detail;
     }
 
-    // Each candidate and the system breakdown use the same complete bridge leg.
     internal static LegEstimate EstimateLeg(PfcConditions c, PowerDevice? part, bool high, bool english)//估算桥臂损耗，返回一个 LegEstimate 对象，包含导通损耗和开关损耗
     {
         string? busError = c.VoltageError ?? c.WaveError;
@@ -37,8 +36,6 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
             if (error != null || part == null) return new(title, null, error ?? Text(english, "未应用器件", "Device not applied"));
             if (part.Family == PowerDevice.Igbt)
             {
-                // Rectification uses the antiparallel diode, not the forward VCE(sat).
-                // Infineon IKW30/40/50N65H5, static characteristics, VF typ. at 25 °C.
                 double? vf = part.Custom ? (double?)part.DiodeVf : part.Model switch { "IKW30N65H5" => 1.55, "IKW40N65H5" or "IKW50N65H5" => 1.45, _ => null };
                 return vf == null ? new(title, null, Text(english, "缺少反并联二极管压降。", "Missing diode forward voltage.")) :
                     new(title, avg * vf, Text(english, $"{part.Model} · 反并联二极管 {vf} V × 整流平均电流 {avg:F2} A", $"{part.Model} · diode Vf {vf} V × average rectified current {avg:F2} A"));
@@ -54,8 +51,6 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
         return new(Conduction(), sw);
     }
 
-    // Single-phase totem-pole boost in rectifier operation. Within each arm the two
-    // identical devices share conduction time; the whole arm carries the line current.
     internal static PowerLosses Calculate(PfcConditions c, PowerDevice? high, PowerDevice? line,
         Func<CoreDesign> readCore, Func<WindingDesign> readWire, Func<CapacitorRipple> readCap, bool english = false)//计算功率损耗，返回一个 PowerLosses 对象，包含各项损耗和输出功率
     {
@@ -69,7 +64,6 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
             try
             {
                 var wire = readWire();
-                // First-layer mean length around the coated stack, copper at 20 °C.
                 double length = (core.PerimeterMm + Math.PI * wire.DiameterMm) * core.Turns / 1000;
                 double ohms = 0.01724 * length / wire.CopperMm2;
                 copper = new(Text(english, "绕组铜损", "Copper"), wire.Amps * wire.Amps * ohms,
@@ -92,14 +86,9 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
         return new([hf.Conduction, lf.Conduction, hf.Switching!, copper, coreLoss, capacitor], c.Watts);
     }
 
-    // Infineon dynamic characteristics, typical values: SiC Etot [µJ] at VDD, ID;
-    // Si and GaN tr, tf [ns]. One hard-switching pair of edges per PWM cycle.
     private static LossItem Switching(PowerDevice part, double bus, double avg, double khz, bool english, PfcWaveform? wave)//估算开关损耗，返回一个 LossItem 对象，包含开关损耗和详细说明
     {
         string name = Text(english, "高频开关", "HF switching");
-        // Infineon dynamic characteristics (see PowerDevice.Source): Etot for
-        // hard switching; Eoff alone for ideal zero-current turn-on. Integrate
-        // Ipk*f over the line cycle before scaling the reference energy.
         LossItem Energy(double uj, double off, double volts, double amps) => wave != null
             ? new(name, off * (bus / volts) * wave.TurnOffAmpKHz / amps / 1000,
                 Text(english, $"{part.Model} · Eoff {off} μJ（{volts} V / {amps} A），按峰值电流与频率逐相位折算，仅计关断",
@@ -133,8 +122,6 @@ internal sealed record PowerLosses(LossItem[] Items, double? OutputWatts)
 
     private static LossItem EstimateCore(PfcConditions c, CoreDesign core, bool english)//估算磁芯损耗，返回一个 LossItem 对象，包含磁芯损耗和详细说明
     {
-        // Magnetics Powder Core Catalog pp. 67, 109, 173, 180, 183: Kool Mµ toroids,
-        // 60 µ, mW/cm³ = 44.30 Bpk[T]^1.988 f[kHz]^1.541. Average over a line half-cycle.
         double khz = c.KHz!.Value, peak = Math.Sqrt(2) * c.Input!.Value, output = c.Output!.Value;
         string name = Text(english, "磁芯损耗", "Core");
         if (c.WaveError is string error) return new(name, null, error);

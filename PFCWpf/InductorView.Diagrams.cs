@@ -64,7 +64,6 @@ public partial class InductorView
     {
         var copper = new RadialGradientBrush(Color.FromRgb(255, 203, 130), Color.FromRgb(200, 89, 26)) { GradientOrigin = new Point(.33, .27) };
         var varnish = new SolidColorBrush(Color.FromRgb(111, 54, 32));
-        // Center the closest points of a hexagonal lattice and scale to the preview area.
         int shown = Math.Min(127, count);
         var points = (from i in Enumerable.Range(-7, 15) from j in Enumerable.Range(-7, 15)
                       let x = i + (j & 1) * .5 let y = j * Math.Sqrt(3) / 2

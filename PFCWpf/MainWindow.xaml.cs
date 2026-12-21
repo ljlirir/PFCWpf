@@ -207,7 +207,6 @@ namespace PFCWpf
             if (openingScheme) return;
             var previous = _inductorView.OperatingConditions;
             _inductorView.SetConditions(conditions);
-            // No change event when loading a different design at the same operating point.
             if (previous == _inductorView.OperatingConditions) SyncOperatingPoint(previous);
         }
 
@@ -244,7 +243,6 @@ namespace PFCWpf
             _lossView.Display(conditions, CalculateLosses(conditions, Ui.English));
         }
 
-        // Snapshot all editors before the PDF is written on a background thread.
         private DesignReport CaptureReport()
         {
             _dashboardView.ReportConditions();

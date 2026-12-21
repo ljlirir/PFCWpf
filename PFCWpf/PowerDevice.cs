@@ -19,7 +19,6 @@ internal sealed record PowerDevice(string Model, string Family, string Package, 
         : $"https://www.infineon.com/part/{Model}";
     [JsonIgnore] public string ConductionText => Family == Igbt ? $"{Conduction} V" : $"{Conduction} mΩ";
     [JsonIgnore] public string ConductionName => Family == Igbt ? "典型饱和压降" : "最大导通电阻";
-    // Only families offered for the line arm have a junction-temperature filter.
     [JsonIgnore] public (decimal Min, decimal Max)? JunctionRange => Custom
         ? MinTj.HasValue && MaxTj.HasValue ? (MinTj.Value, MaxTj.Value) : null
         : Family switch
@@ -27,10 +26,6 @@ internal sealed record PowerDevice(string Model, string Family, string Package, 
         Si => (-55, 150), Igbt => (-40, 175), _ => null
     };
 
-    // Infineon product pages (Source) and linked datasheets. DC current at Tc=25 °C,
-    // RDS(on) max in mΩ at Tj=25 °C (SiC: 18 V, Si: 10 V), or VCE(sat) typ in V
-    // at nominal IC and Tj=25 °C for IGBTs. Qg typ in nC at each datasheet's test point.
-    // IMZA65R026M2H: table 5, 18 V drive. IMZA120R040M2H: table 2, Tc=25 °C.
     public static readonly PowerDevice[] Catalog =
     [
         new("IMW65R050M2H",  Sic, "TO-247-3", 650, 38, 62, 22),
@@ -99,7 +94,6 @@ internal sealed record DeviceArm(string Family, string Package = DeviceArm.AllPa
         return 1 + value / 100;
     }
 
-    // Preliminary continuous-current screen, using path RMS including the triangular pulses in CrM/DCM.
     internal DeviceFilter Filter(bool high, PfcConditions supply)//根据工况参数计算器件筛选条件，返回一个 DeviceFilter 对象
     {
         var bus = (decimal)(supply.Output ?? 0) * Margin(VoltageMargin, Ui.T("耐压裕量", "Voltage margin"));
