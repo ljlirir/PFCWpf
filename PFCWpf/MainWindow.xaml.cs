@@ -229,9 +229,9 @@ namespace PFCWpf
 
         private void OpenModule(StartPage page, Button row, params RadioButton[] tabs)
         {
+            if (!Navigate(page)) return;
             if (row.DataContext is ModuleProgress { NextStep: >= 0 } progress)
                 tabs[progress.NextStep].IsChecked = true;
-            Navigate(page);
         }
 
         private PowerLosses CalculateLosses(PfcConditions conditions, bool english = false) =>
@@ -287,8 +287,16 @@ namespace PFCWpf
         private void LossNavButton_Click(object sender, RoutedEventArgs e) => Navigate(StartPage.Loss);
         private void SettingsNavButton_Click(object sender, RoutedEventArgs e) => Navigate(StartPage.Settings);
 
-        private void Navigate(StartPage page)
+        private bool Navigate(StartPage page)
         {
+            if (PageHost.Content == _dashboardView && page != StartPage.Overview &&
+                !_dashboardView.TryValidateForLeaving(out var validationMessage))
+            {
+                MessageBox.Show(this, validationMessage, Ui.T("请完成设计总览", "Complete Overview"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+
             currentPage = page;
             if (page == StartPage.Overview) RefreshDesignProgress();
             if (page == StartPage.Loss) RefreshLosses();
@@ -304,6 +312,7 @@ namespace PFCWpf
             };
             PageHost.Content = view;
             SetActiveNavigation(button);
+            return true;
         }
 
         private void SetActiveNavigation(Button activeButton)

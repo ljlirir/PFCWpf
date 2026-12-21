@@ -10,7 +10,7 @@ public partial class DashboardView : UserControl
     internal sealed record Inputs(string Power = "", string Input = "", string Grid = "", string Output = "",
         string Switching = "", string Efficiency = "", string Factor = "", int Mode = 0, int PowerUnit = 0,
         int InputUnit = 0, int GridUnit = 0, int OutputUnit = 0, int SwitchingUnit = 0, int EfficiencyUnit = 0,
-        string DcmIdle = "", string CrmLimit = "");
+        string DcmIdle = "", string CrmLimit = "");//总览参数的输入值，包括功率、电压、频率、效率、功率因数、工作模式和单位选择
     internal Inputs Defaults { get; set; } = new();
     internal void RefreshLanguage() => Recalculate();
     private bool updating;
@@ -73,7 +73,7 @@ public partial class DashboardView : UserControl
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
             if (double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out double value) ||
-                double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
+                double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value))//尝试使用当前文化和不区分文化的格式解析输入文本为 double 类型的数值
             {
                 double converted = value * scale;
                 if (converted > 0 && converted >= min && converted <= max) return converted;
@@ -95,14 +95,14 @@ public partial class DashboardView : UserControl
             Mode: d.Mode switch { 0 => "CCM", 1 => "DCM", 2 => "CRM", _ => "" },
             IdlePercent: d.Mode == 1 ? Read(d.DcmIdle, Ui.T("零电流占比", "idle fraction"), 1, 0, 100) : null,
             CeilingKHz: d.Mode == 2 && !string.IsNullOrWhiteSpace(d.CrmLimit)
-                ? Read(d.CrmLimit, Ui.T("最高开关频率", "frequency ceiling"), 1, .01, 1e5) ?? 0 : null).WithInductance();
+                ? Read(d.CrmLimit, Ui.T("最高开关频率", "frequency ceiling"), 1, .01, 1e5) ?? 0 : null).WithInductance();//创建一个 PfcConditions 对象，包含输入电压、输出电压、电网频率、开关频率、输出功率、效率、功率因数、工作模式、零电流占比和最高开关频率等参数，并计算工况
         if (c.IdlePercent >= 100 || c.CeilingKHz < c.KHz || c.Pulsed && c.PulseInputError == null)
             issue ??= c.WaveError;
         if (c.Mode == "") issue ??= Ui.T("请选择工作模式。", "Select an operating mode.");
         if (c.Input.HasValue && c.Output.HasValue) issue ??= c.VoltageError;
         if (c.Watts.HasValue && c.Efficiency.HasValue && (c.InputWatts == null ||
             (c.Input.HasValue && c.PowerFactor.HasValue && c.InputRms == null)))
-            issue ??= Ui.T("功率或电流超出计算范围，请检查总览参数。", "Power or current is out of range. Check the inputs.");
+            issue ??= Ui.T("功率或电流超出计算范围，请检查总览参数。", "Power or current is out of range. Check the inputs.");//检查功率或电流是否超出计算范围，如果是，则设置错误信息
         error = issue;
         return c;
     }
@@ -112,6 +112,63 @@ public partial class DashboardView : UserControl
         var c = ReadConditions(d, out var error);
         if ((error ?? c.ConditionError) is string message) throw new ArgumentException(message);
         return c;
+    }
+
+    internal bool TryValidateForLeaving(out string message)//检查总览参数是否有效，若无效则返回错误信息
+    {
+        var d = Capture();
+        var conditions = ReadConditions(d, out var error);
+        var missing = new List<string>();
+        var invalid = new List<string>();
+        void Check(string text, double? value, string label)
+        {
+            if (string.IsNullOrWhiteSpace(text)) missing.Add(label);
+            else if (value is null) invalid.Add(label);
+        }
+
+        Check(d.Power, conditions.Watts, Ui.T("额定输出功率", "rated output power"));
+        Check(d.Input, conditions.Input, Ui.T("输入电压", "input voltage"));
+        Check(d.Output, conditions.Output, Ui.T("输出电压", "output voltage"));
+        Check(d.Grid, conditions.Hz, Ui.T("电网频率", "line frequency"));
+        Check(d.Switching, conditions.KHz, Ui.T("开关频率", "switching frequency"));
+        Check(d.Efficiency, conditions.Efficiency, Ui.T("目标效率", "target efficiency"));
+        Check(d.Factor, conditions.PowerFactor, Ui.T("目标功率因数", "power factor"));
+
+        if (d.Mode is < 0 or > 2)
+            invalid.Add(Ui.T("工作模式", "operating mode"));
+        if (d.Mode == 1)
+        {
+            if (string.IsNullOrWhiteSpace(d.DcmIdle))
+                missing.Add(Ui.T("零电流时间占比", "idle fraction"));
+            else if (conditions.IdlePercent is not (> 0 and < 100))
+                invalid.Add(Ui.T("零电流时间占比", "idle fraction"));
+        }
+        if (d.Mode == 2 && !string.IsNullOrWhiteSpace(d.CrmLimit) &&
+            (conditions.CeilingKHz is null || (conditions.KHz.HasValue && conditions.CeilingKHz.Value < conditions.KHz.Value)))
+            invalid.Add(Ui.T("最高开关频率", "maximum switching frequency"));
+
+        var issues = new List<string>();
+        if (conditions.Input.HasValue && conditions.Output.HasValue && conditions.VoltageError is string voltageError)
+            issues.Add(voltageError);
+        var validationError = error ?? conditions.ConditionError;
+        if (validationError is not null && (missing.Count == 0 || invalid.Count > 0) && !issues.Contains(validationError))
+            issues.Add(validationError);
+
+        if (missing.Count == 0 && invalid.Count == 0 && issues.Count == 0)
+        {
+            message = string.Empty;
+            return true;
+        }
+
+        var details = new List<string>();
+        if (missing.Count > 0)
+            details.Add(Ui.T("缺少必填参数：", "Required fields: ") + string.Join("、", missing));
+        if (invalid.Count > 0)
+            details.Add(Ui.T("参数无效：", "Invalid fields: ") + string.Join("、", invalid));
+        details.AddRange(issues);
+        message = Ui.T("请完成并检查设计总览参数后再切换页面。\n", "Complete and check the Overview inputs before switching pages.\n") +
+            string.Join(Environment.NewLine, details);
+        return false;
     }
 
     private void Recalculate(bool validate = false)//根据总览参数计算工况并刷新界面
