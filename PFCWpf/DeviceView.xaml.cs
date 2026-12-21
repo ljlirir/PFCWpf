@@ -173,7 +173,7 @@ public partial class DeviceView : UserControl
         ShowPreview();
     }
 
-    private void CandidateChanged(object sender, SelectionChangedEventArgs e)
+    private void CandidateChanged(object sender, SelectionChangedEventArgs e)//预览器件选择改变时更新预览器件的参数和示意图
     {
         if (updating) return;
         Arm = Arm with { Preview = Selected?.Part.Model };
@@ -187,7 +187,7 @@ public partial class DeviceView : UserControl
         bool invalid;
         try { invalid = device != null && !arm.Filter(high, supply).Accepts(arm, device); }
         catch (ArgumentException) { invalid = true; }
-        label.Text = model == null ? Ui.T("未应用", "None") : invalid ? Ui.T($"{model} · 需重选", $"{model} · Reselect") : model;
+        label.Text = model == null ? Ui.T("未应用", "None") : invalid ? Ui.T($"{model} · 需重选", $"{model} · Reselect") : model;//若已应用器件无效则显示“需重选”，否则显示型号
         label.Foreground = model == null ? Muted : invalid ? Warning : Brushes.SeaGreen;
         label.ToolTip = label.Text;
     }
@@ -201,7 +201,7 @@ public partial class DeviceView : UserControl
         DataSheet.Visibility = d is { Custom: false } ? Visibility.Visible : Visibility.Collapsed;
         EditPart.Visibility = d is { Custom: true } ? Visibility.Visible : Visibility.Collapsed;
         ApplyButton.IsEnabled = d != null;
-        ApplyButton.Content = d != null && d.Model == Arm.Applied ? Ui.T("取消应用", "Remove device") : Ui.T("应用所选器件", "Apply device");
+        ApplyButton.Content = d != null && d.Model == Arm.Applied ? Ui.T("取消应用", "Remove device") : Ui.T("应用所选器件", "Apply device");//若预览器件已应用则显示“取消应用”，否则显示“应用所选器件”
         if (d == null)
         {
             if (CandidateGrid.Items.Count > 0) PreviewEmpty.Text = Ui.T("请在下方选择器件", "Select a device below");
@@ -239,7 +239,7 @@ public partial class DeviceView : UserControl
     private void NewPart_Click(object sender, RoutedEventArgs e) => OpenEditor(null);
     private void EditPart_Click(object sender, RoutedEventArgs e) => OpenEditor(Selected?.Part);
 
-    private void OpenEditor(PowerDevice? part)
+    private void OpenEditor(PowerDevice? part)//打开器件编辑界面，若 part 不为空则编辑该器件，否则新建器件
     {
         var editor = new DeviceEditor(Design, part) { Owner = Window.GetWindow(this) };
         if (editor.ShowDialog() != true || editor.Edited is not { } edited) return;
@@ -252,10 +252,10 @@ public partial class DeviceView : UserControl
         }
     }
 
-    private void Apply_Click(object sender, RoutedEventArgs e)
+    private void Apply_Click(object sender, RoutedEventArgs e)//应用或取消应用预览器件
     {
         if (Selected?.Part is not PowerDevice d) return;
-        Arm = Arm with { Applied = Arm.Applied == d.Model ? null : d.Model };
+        Arm = Arm with { Applied = Arm.Applied == d.Model ? null : d.Model };//若预览器件已应用则取消应用，否则应用该器件
         Refresh();
     }
 
@@ -265,10 +265,10 @@ public partial class DeviceView : UserControl
         ShowArm();
     }
 
-    private void Source_Click(object sender, RoutedEventArgs e)
+    private void Source_Click(object sender, RoutedEventArgs e)//打开原厂资料，若预览器件为自定义器件则不显示该按钮
     {
         if (Selected?.Part is not { Custom: false } d) return;
         try { Process.Start(new ProcessStartInfo(d.Source) { UseShellExecute = true }); }
-        catch (Win32Exception ex) { MessageBox.Show(ex.Message, Ui.T("无法打开原厂资料", "Cannot open datasheet")); }
+        catch (Win32Exception ex) { MessageBox.Show(ex.Message, Ui.T("无法打开原厂资料", "Cannot open datasheet")); }//若无法打开原厂资料则显示错误提示
     }
 }

@@ -8,7 +8,7 @@ internal static class Ui
     internal static bool English { get; private set; }
     private static ResourceDictionary? translation;
 
-    internal static void SetLanguage(bool english)
+    internal static void SetLanguage(bool english)//设置界面语言，english 为 true 则切换为英文，否则为中文
     {
         if (English == english) return;
         var dictionaries = Application.Current.Resources.MergedDictionaries;
@@ -18,7 +18,7 @@ internal static class Ui
         English = english;
     }
 
-    internal static void ShowLossTotal(PowerLosses losses, TextBlock title, TextBlock value, TextBlock? unit = null)
+    internal static void ShowLossTotal(PowerLosses losses, TextBlock title, TextBlock value, TextBlock? unit = null)//显示总损耗，losses 为损耗对象，title 为标题文本框，value 为数值文本框，unit 为单位文本框
     {
         title.SetResourceReference(TextBlock.TextProperty, losses.Complete ? "Text.TotalLoss" : "Text.LossSubtotal");
         var sum = losses.Sum;
@@ -28,7 +28,7 @@ internal static class Ui
     }
 
     internal static string LossCoverage(PowerLosses losses) =>
-        T($"已计算 {losses.Count} / {losses.Items.Length} 项", $"{losses.Count} / {losses.Items.Length} calculated");
+        T($"已计算 {losses.Count} / {losses.Items.Length} 项", $"{losses.Count} / {losses.Items.Length} calculated");//显示已计算损耗项数，losses 为损耗对象
 
     internal static string DeviceLabel(string key) => key switch
     {

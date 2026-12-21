@@ -45,6 +45,5 @@ internal sealed record PfcConditions(double? Input = null, double? Output = null
 
     internal static string Value(double? value, string unit, string format = "G8") =>
         value.HasValue ? $"{value.Value.ToString(format)} {unit}" : "—";
-    internal string Summary => $"输入电压 {Value(Input, "V")}，输出电压 {Value(Output, "V")}，" +
-        $"电网频率 {Value(Hz, "Hz")}，开关频率 {Value(KHz, "kHz")}";
+   
 }

@@ -1,6 +1,6 @@
 namespace PFCWpf;
 
-internal sealed record WireGauge(int Awg, double Bare, double Coated)
+internal sealed record WireGauge(int Awg, double Bare, double Coated)//导线规格类，包含 AWG 号、裸铜直径和绝缘直径，单位为毫米
 {
     // Nominal AWG copper diameters (mm); heavy-build ODs converted from Magnetics Wire Table (cm).
     // https://www.mag-inc.com/Media/Magnetics/File-Library/Product%20Literature/Powder%20Core%20Literature/Wire-Table.pdf

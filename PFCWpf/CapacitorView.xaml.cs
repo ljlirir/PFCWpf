@@ -151,7 +151,7 @@ public partial class CapacitorView : UserControl
         return ripple;
     }
 
-    private record Check(string Metric, string? Value, string Problem, params ReportField[] Lines)
+    private record Check(string Metric, string? Value, string Problem, params ReportField[] Lines)//检查结果类，包含指标、数值、问题和详细信息
     {
         public bool Failed => Lines.Any(line => !line.Ok) || Problem == "超过 999 只";
     }
@@ -177,7 +177,7 @@ public partial class CapacitorView : UserControl
         // A one-part estimate is for this page and the labeled report row only.
         int count = b.Count ?? 1;
         string Loss(double? current, double? esr) => current is double amps && esr is double ohms
-            ? $"{CapacitorRipple.ComponentLoss(amps, ohms, count):F3} W" : "—";
+            ? $"{CapacitorRipple.ComponentLoss(amps, ohms, count):F3} W" : "—";//计算电容纹波损耗，若电流或 ESR 为 null，则返回“—”
         var ripple = b.RippleAt(count);
         string problem = ripple == null ? "待补充参数" : b.Count == null ? "按单只估算" : "";
         return new("总纹波电流", Value(b.TotalRms, "A"), problem,
@@ -230,7 +230,7 @@ public partial class CapacitorView : UserControl
         try
         {
             int page = Page;
-            CapacityForm.Visibility = Photo.Visibility = page == 0 ? Visibility.Visible : Visibility.Collapsed;
+            CapacityForm.Visibility = Photo.Visibility = page == 0 ? Visibility.Visible : Visibility.Collapsed;//根据当前步骤显示不同的界面
             RippleForm.Visibility = page == 1 ? Visibility.Visible : Visibility.Collapsed;
             SelectionForm.Visibility = Match.Visibility = page == 2 ? Visibility.Visible : Visibility.Collapsed;
             CalculateButton.Visibility = page == 2 ? Visibility.Collapsed : Visibility.Visible;
@@ -270,12 +270,12 @@ public partial class CapacitorView : UserControl
                 else Label(Ui.T("输入单只规格后预览并联方案", "Enter part ratings to preview the bank"), 210, 106, Muted, 15);
                 check = SelectionCheck(b);
             }
-            ShowCheck(check, Hint(b, page), validate);
+            ShowCheck(check, Hint(b, page), validate);//显示检查结果
         }
         finally { updating = false; }
     }
 
-    private void ShowCheck(Check check, string? hint, bool validate)
+    private void ShowCheck(Check check, string? hint, bool validate)//显示检查结果，包括指标、数值、问题和详细信息
     {
         Metric.Text = Ui.Metric(check.Metric);
         Result.Text = Ui.Metric(check.Value ?? "—");
@@ -290,7 +290,7 @@ public partial class CapacitorView : UserControl
         ErrorText.Text = hint ?? "";
         ErrorText.Foreground = validate || sections[Page].Fields.Any(errors.ContainsKey) ? Warn : Muted;
         Rows.Children.Clear();
-        foreach (var (label, value, ok) in check.Lines)
+        foreach (var (label, value, ok) in check.Lines)//显示检查结果的详细信息，包括指标、数值和是否符合要求
         {
             var row = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
             row.Children.Add(new TextBlock { Text = Ui.Metric(label), Foreground = Muted, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
@@ -306,7 +306,7 @@ public partial class CapacitorView : UserControl
         if (SelectionPlan(ReadBank()).Recommended is int n) CountBox.Text = n.ToString();
     }
 
-    private void Label(string text, double x, double y, Brush brush, double size = 13)
+    private void Label(string text, double x, double y, Brush brush, double size = 13)//在电容界面上绘制文本标签
     {
         var label = new TextBlock { Text = text, Foreground = brush, FontSize = size, FontWeight = FontWeights.SemiBold };
         label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -316,9 +316,9 @@ public partial class CapacitorView : UserControl
     }
 
     private void Stroke(double x1, double y1, double x2, double y2, Brush brush, double width = 1) =>
-        Sketch.Children.Add(new Line { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Stroke = brush, StrokeThickness = width });
+        Sketch.Children.Add(new Line { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Stroke = brush, StrokeThickness = width });//在电容界面上绘制线条
 
-    private void DrawWave(CapacitorBank b)
+    private void DrawWave(CapacitorBank b)//绘制电容纹波波形
     {
         bool voltage = Voltage.IsChecked == true;
         PreviewTitle.Text = voltage ? Ui.T("母线电压波形", "Bus voltage") : Ui.T("低频电流波形", "LF current");
@@ -369,7 +369,7 @@ public partial class CapacitorView : UserControl
         Sketch.Children.Add(trace);
     }
 
-    private void DrawBank(CapacitorBank b)
+    private void DrawBank(CapacitorBank b)//绘制电容组示意图
     {
         string rating = b.RatedVolts is double volts ? $"   ·   {volts:G5} V" : "";
         Label($"{b.Count} × {b.SingleFarads * 1e6:G6} μF{rating}", 210, 21, Foreground, 16);
@@ -403,7 +403,7 @@ public partial class CapacitorView : UserControl
     private void Calculate_Click(object sender, RoutedEventArgs e) => Refresh(validate: true);
     private void Reset_Click(object sender, RoutedEventArgs e) => Apply(Defaults, Page);
 
-    internal void SetConditions(PfcConditions conditions)
+    internal void SetConditions(PfcConditions conditions)//设置电容设计条件
     {
         supply = conditions;
         ConditionsBar.Display(conditions);
@@ -415,7 +415,7 @@ public partial class CapacitorView : UserControl
         Auto.IsChecked == true, Auto.IsChecked == true ? "" : High.Text, LowEsr.Text, HighEsr.Text, Voltage.IsChecked == true,
         Rated.Text, Rating.Text, Tolerance.Text, Reserve.Text);
 
-    internal void Apply(Design d, int page = -1)
+    internal void Apply(Design d, int page = -1)//应用电容设计参数
     {
         updating = true;
         if (page is -1 or 0)
@@ -441,7 +441,7 @@ public partial class CapacitorView : UserControl
         Refresh();
     }
 
-    internal ModuleProgress Progress()
+    internal ModuleProgress Progress()//计算电容设计进度
     {
         var b = ReadBank();
         bool started = sections.SelectMany(section => section.Fields)
@@ -468,7 +468,7 @@ public partial class CapacitorView : UserControl
         };
     }
 
-    internal DesignSection[] ReportSections()
+    internal DesignSection[] ReportSections()//生成电容设计报告的各个部分
     {
         var b = ReadBank();
         DesignSection Section(int page, Check check, params ReportField[] inputs)

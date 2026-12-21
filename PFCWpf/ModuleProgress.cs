@@ -5,8 +5,7 @@ namespace PFCWpf;
 internal sealed record DesignStep(string Name, bool Passed, string? Issue = null, string? Hint = null)
 {
     public bool Failed => Issue != null;
-    public string Description => Passed ? $"✓  {Name}" : $"{(Failed ? "!" : "○")}  {Name}" +
-        ((Hint ?? Issue) is string reason ? $" · {reason}" : "");
+   
 }
 
 internal sealed record ModuleProgress(bool Started, string Result, params DesignStep[] Steps)
@@ -20,7 +19,7 @@ internal sealed record ModuleProgress(bool Started, string Result, params Design
     public int? SuggestedStep { get; init; }
     public string Status => NeedsReview ? Ui.T("需调整", "Review") : Complete ? Ui.T("已完成", "Complete") :
         Started ? Ui.T("进行中", "In progress") : Ui.T("未开始", "Not started");
-    public int NextStep
+    public int NextStep//
     {
         get
         {
@@ -28,21 +27,9 @@ internal sealed record ModuleProgress(bool Started, string Result, params Design
             return failed >= 0 ? failed : SuggestedStep ?? Array.FindIndex(Steps, step => !step.Passed);
         }
     }
-    public string Summary
-    {
-        get
-        {
-            if (Warning != null) return Warning;
-            int next = NextStep;
-            if (next < 0) return Result;
-            var step = Steps[next];
-            return step.Issue ?? PendingText ?? Ui.T($"待完成：{step.Name}", step.Name);
-        }
-    }
-    public string Details => string.Join("\n", Steps.Select(step => step.Description)) +
-        (Warning == null ? "" : $"\n!  {Warning}");
+   
 
-    internal static ModuleProgress FromLosses(PowerLosses losses, double? budget)
+    internal static ModuleProgress FromLosses(PowerLosses losses, double? budget)//检查器件计划的损耗计算状态
     {
         var steps = losses.Items.Select(item => new DesignStep(item.Name, item.Watts.HasValue,
             Hint: item.Watts.HasValue ? null : item.Detail)).ToArray();

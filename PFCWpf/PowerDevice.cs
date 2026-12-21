@@ -76,7 +76,7 @@ internal sealed record DeviceFilter(decimal Volts, decimal Amps, decimal? Limit,
 
 internal sealed record DeviceArm(string Family, string Package = DeviceArm.AllPackages, string Voltage = "", string Current = "",
     string Limit = "", string Characteristic = "", int VoltageUnit = 0, int CurrentUnit = 0,
-    string? Preview = null, string? Applied = null, string VoltageMargin = "", string CurrentMargin = "")
+    string? Preview = null, string? Applied = null, string VoltageMargin = "", string CurrentMargin = "")//器件桥臂参数类，包含类型、封装、耐压、连续电流、导通电阻上限、栅极电荷上限或参考结温、耐压单位、连续电流单位、预览型号、已应用型号以及耐压裕量和电流裕量等参数
 {
     public const string AllPackages = "全部封装";
     public static bool TryNumber(string text, out decimal value) =>
@@ -91,7 +91,7 @@ internal sealed record DeviceArm(string Family, string Package = DeviceArm.AllPa
         return value;
     }
 
-    private static decimal Margin(string text, string label)
+    private static decimal Margin(string text, string label)//根据耐压裕量或电流裕量计算倍率，返回倍率值
     {
         if (string.IsNullOrWhiteSpace(text)) return 1;
         if (!TryNumber(text, out var value) || value is < 0 or > 10000)

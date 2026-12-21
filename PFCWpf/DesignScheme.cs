@@ -27,8 +27,8 @@ internal sealed record DesignScheme(int Version, DashboardView.Inputs Overview, 
         try
         {
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                JsonSerializer.Serialize(stream, this, Options);
-            File.Move(temp, path, overwrite: true);
+                JsonSerializer.Serialize(stream, this, Options);//将当前方案对象序列化为 JSON 格式并写入临时文件
+            File.Move(temp, path, overwrite: true);//将临时文件移动到指定路径，覆盖原有文件
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
@@ -68,7 +68,7 @@ internal sealed record DesignScheme(int Version, DashboardView.Inputs Overview, 
                     $"{c.Efficiency}", $"{c.PowerFactor}", c.Mode switch { "CCM" => 0, "DCM" => 1, "CRM" => 2, _ => -1 },
                     PowerUnit: 1, EfficiencyUnit: 1);
         }
-        return new(CurrentVersion, overview, inductor, capacitor, devices);
+        return new(CurrentVersion, overview, inductor, capacitor, devices);//返回一个新的方案对象，包含当前版本号、总览参数、电感设计、电容设计和器件计划等信息
     }
 
     private void Validate()//检查方案文件的有效性

@@ -17,7 +17,7 @@ public partial class DashboardView : UserControl
     internal PfcConditions Conditions { get; private set; } = PfcConditions.Empty;
     internal event Action<PfcConditions>? ConditionsChanged;
     private static readonly Brush Ready = new SolidColorBrush(Color.FromRgb(10, 161, 91));
-    private static readonly Brush Pending = new SolidColorBrush(Color.FromRgb(113, 129, 153));
+    private static readonly Brush Pending = new SolidColorBrush(Color.FromRgb(113, 129, 153));//绿色和灰色画笔，用于表示计算状态
     public DashboardView()
     {
         InitializeComponent();
@@ -26,7 +26,7 @@ public partial class DashboardView : UserControl
             field.TextChanged += (_, _) => Recalculate();//输入框内容改变时，重新计算工况
         foreach (var choice in new[] { OperatingModeComboBox, OutputPowerUnitComboBox, InputVoltageUnitComboBox,
                      GridFrequencyUnitComboBox, OutputVoltageUnitComboBox, SwitchingFrequencyUnitComboBox, EfficiencyUnitComboBox })
-            choice.SelectionChanged += (_, _) => Recalculate();
+            choice.SelectionChanged += (_, _) => Recalculate();//选择框内容改变时，重新计算工况
     }
 
     internal void ShowProgress(ModuleProgress inductor, ModuleProgress capacitor, ModuleProgress devices, PowerLosses result)//显示电感、电容、器件和损耗的计算进度
@@ -42,14 +42,14 @@ public partial class DashboardView : UserControl
         var modules = new[] { inductor, capacitor, devices, losses };
         int done = modules.Count(module => module.Complete);
         CompletionText.Text = Ui.T($"已完成 {done} / {modules.Length} 个模块", $"{done} / {modules.Length} complete");
-        CompletionText.Foreground = done == modules.Length ? Ready : (Brush)FindResource("AccentBrush");
+        CompletionText.Foreground = done == modules.Length ? Ready : (Brush)FindResource("AccentBrush");//根据完成的模块数量设置完成状态文本和颜色
     }
 
     internal Inputs Capture() => new(OutputPowerTextBox.Text, InputVoltageTextBox.Text, GridFrequencyTextBox.Text,
         OutputVoltageTextBox.Text, SwitchingFrequencyTextBox.Text, EfficiencyTextBox.Text, PowerFactorTextBox.Text,
         OperatingModeComboBox.SelectedIndex, OutputPowerUnitComboBox.SelectedIndex, InputVoltageUnitComboBox.SelectedIndex,
         GridFrequencyUnitComboBox.SelectedIndex, OutputVoltageUnitComboBox.SelectedIndex, SwitchingFrequencyUnitComboBox.SelectedIndex,
-        EfficiencyUnitComboBox.SelectedIndex, DcmIdleBox.Text, CrmLimitBox.Text);
+        EfficiencyUnitComboBox.SelectedIndex, DcmIdleBox.Text, CrmLimitBox.Text);//捕获总览参数的输入值，包括功率、电压、频率、效率、功率因数、工作模式和单位选择
 
     internal void Apply(Inputs d)//应用总览参数到界面
     {
@@ -58,10 +58,10 @@ public partial class DashboardView : UserControl
         (DcmIdleBox.Text, CrmLimitBox.Text) = (d.DcmIdle, d.CrmLimit);
         (OutputPowerUnitComboBox.SelectedIndex, InputVoltageUnitComboBox.SelectedIndex, GridFrequencyUnitComboBox.SelectedIndex,
             OutputVoltageUnitComboBox.SelectedIndex, SwitchingFrequencyUnitComboBox.SelectedIndex, EfficiencyUnitComboBox.SelectedIndex) =
-            (d.PowerUnit, d.InputUnit, d.GridUnit, d.OutputUnit, d.SwitchingUnit, d.EfficiencyUnit);
+            (d.PowerUnit, d.InputUnit, d.GridUnit, d.OutputUnit, d.SwitchingUnit, d.EfficiencyUnit);//应用总览参数的单位选择到界面
         (OutputPowerTextBox.Text, InputVoltageTextBox.Text, GridFrequencyTextBox.Text, OutputVoltageTextBox.Text,
             SwitchingFrequencyTextBox.Text, EfficiencyTextBox.Text, PowerFactorTextBox.Text) =
-            (d.Power, d.Input, d.Grid, d.Output, d.Switching, d.Efficiency, d.Factor);
+            (d.Power, d.Input, d.Grid, d.Output, d.Switching, d.Efficiency, d.Factor);//设置总览参数到界面输入框
         updating = false;
         Recalculate();
     }
@@ -69,7 +69,7 @@ public partial class DashboardView : UserControl
     private static PfcConditions ReadConditions(Inputs d, out string? error)//读取总览参数并计算工况
     {
         string? issue = null;
-        double? Read(string text, string name, double scale, double min, double max)
+        double? Read(string text, string name, double scale, double min, double max)//读取输入框的数值并进行单位转换和范围检查，如果无效则返回 null，并设置错误信息
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
             if (double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out double value) ||
@@ -82,7 +82,7 @@ public partial class DashboardView : UserControl
             return null;
         }
         static double Scale(int unit, double first, double second) =>
-            unit switch { 0 => first, 1 => second, _ => double.NaN };
+            unit switch { 0 => first, 1 => second, _ => double.NaN };//根据单位选择返回对应的转换比例，unit 为 0 返回 first，为 1 返回 second，否则返回 NaN
 
         var c = new PfcConditions(
             Input: Read(d.Input, Ui.T("输入电压", "input voltage"), Scale(d.InputUnit, 1, 1000), 1, 10000),
@@ -146,8 +146,8 @@ public partial class DashboardView : UserControl
             MessageBox.Show(message, Ui.T("请检查总览参数", "Check inputs"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    private void CalculateButton_Click(object sender, RoutedEventArgs e) => Recalculate(true);
-    private void ResetParametersButton_Click(object sender, RoutedEventArgs e) => Apply(Defaults);
+    private void CalculateButton_Click(object sender, RoutedEventArgs e) => Recalculate(true);//点击计算按钮时，重新计算工况并验证参数
+    private void ResetParametersButton_Click(object sender, RoutedEventArgs e) => Apply(Defaults);//点击重置按钮时，恢复默认总览参数
 
     internal PfcConditions ReportConditions() => CheckedOverview(Capture());
 }

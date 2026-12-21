@@ -54,7 +54,7 @@ public partial class DeviceEditor : Window
         Message.Foreground = (Brush)FindResource("MutedBrush");
         Message.Text = d == null ? (string)FindResource("Text.CatalogNote") :
             Ui.T("修改会同步到当前方案中使用此型号的桥臂。", "Changes affect both legs using this device.");
-        Commit.Content = d == null ? (string)FindResource("Text.CommitPart") : Ui.T("保存修改", "Update device");
+        Commit.Content = d == null ? (string)FindResource("Text.CommitPart") : Ui.T("保存修改", "Update device");//设置提交按钮的文本内容
     }
 
     private static decimal? Number(TextBox field, TextBlock label, bool optional = false, bool temperature = false)//读取编辑器界面中器件参数输入框的数值，若输入为空且optional为false，则抛出异常
